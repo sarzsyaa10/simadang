@@ -58,22 +58,31 @@ class DistribusiController extends Controller
 
     public function create(Request $request)
     {
-        // Distribusi cuma boleh keluar dari Gudang Induk & Gudang Radjiman, bukan dari gudang UPT.
-        $gudangList = Gudang::gudangUtama()->orderBy('nama_gudang')->get();
-        $gudangUptList = Gudang::gudangUpt()->orderBy('nama_gudang')->get();
+        // Distribusi hanya boleh keluar dari Gudang Induk dan Gudang Radjiman.
+        $gudangList = Gudang::gudangUtama()
+            ->orderBy('nama_gudang')
+            ->get();
+
+        $gudangUptList = Gudang::gudangUpt()
+            ->orderBy('nama_gudang')
+            ->get();
+
         $barangList = Barang::orderBy('nama_barang')->get();
 
+        // Ambil stok berdasarkan gudang dan sumber BNPB/APBD.
         $stokMap = StokBarang::with('barang')
             ->whereIn('gudang_id', $gudangList->pluck('id'))
+            ->whereIn('sumber', ['BNPB', 'APBD'])
             ->where('jumlah', '>', 0)
             ->get()
             ->groupBy('gudang_id')
             ->map(function ($rows) {
                 return $rows->map(fn ($s) => [
-                    'barang_id'   => $s->barang_id,
+                    'barang_id' => $s->barang_id,
                     'nama_barang' => $s->barang->nama_barang,
-                    'satuan'      => $s->barang->satuan,
-                    'jumlah'      => $s->jumlah,
+                    'satuan' => $s->barang->satuan,
+                    'sumber' => $s->sumber,
+                    'jumlah' => (int) $s->jumlah,
                 ])->values();
             });
 
@@ -82,7 +91,10 @@ class DistribusiController extends Controller
         $gudangTujuanId = null;
 
         if ($request->filled('permohonan_bantuan_id')) {
-            $permohonan = PermohonanBantuan::with('permohonanBantuanDetail.barang', 'user')
+            $permohonan = PermohonanBantuan::with(
+                'permohonanBantuanDetail.barang',
+                'user'
+            )
                 ->whereIn('status', ['disetujui', 'sebagian'])
                 ->find($request->get('permohonan_bantuan_id'));
 
@@ -90,10 +102,10 @@ class DistribusiController extends Controller
                 $prefillItems = $permohonan->permohonanBantuanDetail
                     ->where('status', 'disetujui')
                     ->map(fn ($d) => [
-                        'barang_id'   => $d->barang_id,
+                        'barang_id' => $d->barang_id,
                         'nama_barang' => $d->barang->nama_barang ?? '-',
-                        'satuan'      => $d->barang->satuan ?? '',
-                        'jumlah'      => $d->jumlah,
+                        'satuan' => $d->barang->satuan ?? '',
+                        'jumlah' => $d->jumlah,
                     ])->values();
 
                 $gudangTujuanId = $permohonan->user->gudang_id ?? null;
@@ -101,7 +113,13 @@ class DistribusiController extends Controller
         }
 
         return view('admin.distribusi.create', compact(
-            'barangList', 'gudangList', 'gudangUptList', 'stokMap', 'permohonan', 'prefillItems', 'gudangTujuanId'
+            'barangList',
+            'gudangList',
+            'gudangUptList',
+            'stokMap',
+            'permohonan',
+            'prefillItems',
+            'gudangTujuanId'
         ));
     }
 
@@ -113,19 +131,61 @@ class DistribusiController extends Controller
             'jam'                    => 'required',
             'kendaraan'              => 'nullable|string|max:100',
             'tujuan'                 => 'nullable|string|max:150',
-            'kecamatan'              => 'nullable|string|max:100',
+            'nama_posko'             => 'nullable|string|max:150',
             'perihal'                => 'nullable|string|max:255',
             'tingkat_posko'          => 'nullable|string|max:100',
             'petugas'                => 'nullable|string|max:150',
             'permohonan_bantuan_id'  => 'nullable|exists:permohonan_bantuan,id',
-            'gudang_tujuan_id'       => 'required|exists:gudang,id',
+            'jenis_tujuan'           => 'required|in:upt,desa',
+            'gudang_tujuan_id'       => 'nullable|exists:gudang,id',
             'items'                  => 'required|array|min:1',
             'items.*.barang_id'      => 'required|exists:barang,id',
             'items.*.gudang_id'      => 'required|exists:gudang,id',
             'items.*.jumlah'         => 'required|integer|min:1',
-            'items.*.sumber'         => 'nullable|string|max:100',
+            'items.*.sumber'         => 'required|in:BNPB,APBD',
             'items.*.keterangan'     => 'nullable|string|max:255',
         ]);
+
+        // Validasi tujuan: UPT wajib memiliki gudang tujuan, sedangkan desa tidak.
+        if ($validated['jenis_tujuan'] === 'upt') {
+            if (empty($validated['gudang_tujuan_id']) || ! Gudang::gudangUpt()->whereKey($validated['gudang_tujuan_id'])->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'gudang_tujuan_id' => 'Pilih gudang UPT yang valid sebagai tujuan distribusi.',
+                ]);
+            }
+        } else {
+            $validated['gudang_tujuan_id'] = null;
+        }
+
+        // Jika berasal dari permohonan bantuan, distribusi harus tetap menuju UPT pemohon.
+        if (! empty($validated['permohonan_bantuan_id'])) {
+            $permohonan = PermohonanBantuan::with('user')
+                ->whereIn('status', ['disetujui', 'sebagian'])
+                ->find($validated['permohonan_bantuan_id']);
+
+            if (! $permohonan) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'permohonan_bantuan_id' => 'Permohonan tidak ditemukan atau belum disetujui.',
+                ]);
+            }
+
+            $gudangPemohonId = $permohonan->user->gudang_id ?? null;
+            if ($validated['jenis_tujuan'] !== 'upt' || ! $gudangPemohonId || (int) $validated['gudang_tujuan_id'] !== (int) $gudangPemohonId) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'gudang_tujuan_id' => 'Distribusi dari permohonan bantuan harus menuju gudang UPT pemohon.',
+                ]);
+            }
+        }
+
+        // Sumber barang hanya boleh Gudang Induk atau Gudang Radjiman.
+        $gudangSumberIds = Gudang::gudangUtama()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        foreach ($validated['items'] as $index => $item) {
+            if (! in_array((int) $item['gudang_id'], $gudangSumberIds, true)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "items.{$index}.gudang_id" => 'Gudang sumber harus Gudang Induk atau Gudang Radjiman.',
+                ]);
+            }
+        }
 
         try {
             $surat = DB::transaction(function () use ($validated) {
@@ -135,7 +195,7 @@ class DistribusiController extends Controller
                     'jam'                   => $validated['jam'],
                     'kendaraan'             => $validated['kendaraan'] ?? null,
                     'tujuan'                => $validated['tujuan'] ?? null,
-                    'kecamatan'             => $validated['kecamatan'] ?? null,
+                    'nama_posko'            => $validated['nama_posko'] ?? null,
                     'perihal'               => $validated['perihal'] ?? null,
                     'tingkat_posko'         => $validated['tingkat_posko'] ?? null,
                     'petugas'               => $validated['petugas'] ?? null,
@@ -196,12 +256,30 @@ class DistribusiController extends Controller
             'jam'              => 'required',
             'kendaraan'        => 'nullable|string|max:100',
             'tujuan'           => 'nullable|string|max:150',
-            'kecamatan'        => 'nullable|string|max:100',
+            'nama_posko'       => 'nullable|string|max:150',
             'perihal'          => 'nullable|string|max:255',
             'tingkat_posko'    => 'nullable|string|max:100',
             'petugas'          => 'nullable|string|max:150',
-            'gudang_tujuan_id' => 'required|exists:gudang,id',
+            'gudang_tujuan_id' => 'nullable|exists:gudang,id',
         ]);
+
+        // Nilai NULL menandakan distribusi langsung ke desa. Jika terisi, harus gudang UPT.
+        if (! empty($validated['gudang_tujuan_id']) && ! Gudang::gudangUpt()->whereKey($validated['gudang_tujuan_id'])->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'gudang_tujuan_id' => 'Gudang tujuan harus merupakan gudang UPT yang valid.',
+            ]);
+        }
+
+        // Surat yang berasal dari permohonan tidak boleh dialihkan dari UPT pemohon.
+        if ($distribusi->permohonan_bantuan_id) {
+            $distribusi->loadMissing('permohonanBantuan.user');
+            $gudangPemohonId = $distribusi->permohonanBantuan->user->gudang_id ?? null;
+            if (! $gudangPemohonId || (int) $validated['gudang_tujuan_id'] !== (int) $gudangPemohonId) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'gudang_tujuan_id' => 'Tujuan surat dari permohonan harus tetap pada gudang UPT pemohon.',
+                ]);
+            }
+        }
 
         $distribusi->update($validated);
 
@@ -241,10 +319,17 @@ class DistribusiController extends Controller
 
     public function createDetail(SuratDistribusi $distribusi)
     {
-        $barangList = $this->getBarangListWithStok();
-        $gudangList = Gudang::gudangUtama()->orderBy('nama_gudang')->get();
+        $gudangList = Gudang::gudangUtama()
+            ->orderBy('nama_gudang')
+            ->get();
 
-        return view('admin.distribusi.detail-create', compact('distribusi', 'barangList', 'gudangList'));
+        $stokMap = $this->getStokMap();
+
+        return view('admin.distribusi.detail-create', compact(
+            'distribusi',
+            'gudangList',
+            'stokMap'
+        ));
     }
 
     public function storeDetail(Request $request, SuratDistribusi $distribusi)
@@ -255,7 +340,7 @@ class DistribusiController extends Controller
             'tanggal'    => 'required|date',
             'jam'        => 'required',
             'jumlah'     => 'required|integer|min:1',
-            'sumber'     => 'nullable|string|max:100',
+            'sumber'=> 'required|in:BNPB,APBD',
             'keterangan' => 'nullable|string|max:255',
         ]);
 
@@ -274,15 +359,18 @@ class DistribusiController extends Controller
 
     public function editDetail(SuratDistribusi $distribusi, DistribusiDetail $detail)
     {
-        $barangList = $this->getBarangListWithStok();
+        $gudangList = Gudang::gudangUtama()
+            ->orderBy('nama_gudang')
+            ->get();
 
-        if (! $barangList->contains('id', $detail->barang_id)) {
-            $barangList = $barangList->push($detail->barang)->sortBy('nama_barang')->values();
-        }
+        $stokMap = $this->getStokMap($detail);
 
-        $gudangList = Gudang::gudangUtama()->orderBy('nama_gudang')->get();
-
-        return view('admin.distribusi.detail-edit', compact('distribusi', 'detail', 'barangList', 'gudangList'));
+        return view('admin.distribusi.detail-edit', compact(
+            'distribusi',
+            'detail',
+            'gudangList',
+            'stokMap'
+        ));
     }
 
     public function updateDetail(Request $request, SuratDistribusi $distribusi, DistribusiDetail $detail)
@@ -293,7 +381,7 @@ class DistribusiController extends Controller
             'tanggal'    => 'required|date',
             'jam'        => 'required',
             'jumlah'     => 'required|integer|min:1',
-            'sumber'     => 'nullable|string|max:100',
+            'sumber'=> 'required|in:BNPB,APBD',
             'keterangan' => 'nullable|string|max:255',
         ]);
 
@@ -325,28 +413,102 @@ class DistribusiController extends Controller
             ->with('success', 'Barang distribusi berhasil dihapus dan stok dikembalikan.');
     }
 
-    protected function getBarangListWithStok()
+    protected function getStokMap(?DistribusiDetail $detail = null): array
     {
         $adminGudangIds = Gudang::gudangUtama()->pluck('id');
 
-        return Barang::whereHas('stokBarang', function ($q) use ($adminGudangIds) {
-            $q->whereIn('gudang_id', $adminGudangIds)->where('jumlah', '>', 0);
-        })
-        ->with(['stokBarang' => function ($q) use ($adminGudangIds) {
-            $q->whereIn('gudang_id', $adminGudangIds);
-        }])
-        ->orderBy('nama_barang')
-        ->get();
+        $stokRows = StokBarang::with('barang')
+            ->whereIn('gudang_id', $adminGudangIds)
+            ->whereIn('sumber', ['BNPB', 'APBD'])
+            ->where('jumlah', '>', 0)
+            ->get();
+
+        $map = [];
+
+        foreach ($stokRows as $stok) {
+            $key = $stok->gudang_id . '|'
+                . $stok->barang_id . '|'
+                . $stok->sumber;
+
+            $map[$key] = [
+                'gudang_id' => (int) $stok->gudang_id,
+                'barang_id' => (int) $stok->barang_id,
+                'nama_barang' => $stok->barang->nama_barang,
+                'satuan' => $stok->barang->satuan,
+                'sumber' => $stok->sumber,
+                'jumlah' => (int) $stok->jumlah,
+            ];
+        }
+
+        // Saat edit, stok dari transaksi lama ditambahkan kembali
+        // secara sementara agar bisa dipilih ulang.
+        if (
+            $detail &&
+            in_array($detail->sumber, ['BNPB', 'APBD'], true)
+        ) {
+            $barang = $detail->barang;
+
+            if ($barang) {
+                $key = $detail->gudang_id . '|'
+                    . $detail->barang_id . '|'
+                    . $detail->sumber;
+
+                if (isset($map[$key])) {
+                    $map[$key]['jumlah'] += (int) $detail->jumlah;
+                } else {
+                    $map[$key] = [
+                        'gudang_id' => (int) $detail->gudang_id,
+                        'barang_id' => (int) $detail->barang_id,
+                        'nama_barang' => $barang->nama_barang,
+                        'satuan' => $barang->satuan,
+                        'sumber' => $detail->sumber,
+                        'jumlah' => (int) $detail->jumlah,
+                    ];
+                }
+            }
+        }
+
+        return collect($map)
+            ->values()
+            ->groupBy('gudang_id')
+            ->map(fn ($rows) => $rows->values())
+            ->toArray();
     }
 
-    protected function keluarkanStok(SuratDistribusi $surat, int $barangId, int $gudangId, int $jumlah, ?string $sumber, ?string $keterangan, string $tanggal, string $jam): void
-    {
-        $stok = StokBarang::where('barang_id', $barangId)->where('gudang_id', $gudangId)->first();
+    protected function keluarkanStok(
+        SuratDistribusi $surat,
+        int $barangId,
+        int $gudangId,
+        int $jumlah,
+        string $sumber,
+        ?string $keterangan,
+        string $tanggal,
+        string $jam
+    ): void {
+        if (! Gudang::gudangUtama()->whereKey($gudangId)->exists()) {
+            throw new \RuntimeException(
+                'Gudang sumber harus Gudang Induk atau Gudang Radjiman.'
+            );
+        }
 
-        if (!$stok || $stok->jumlah < $jumlah) {
+        if (! in_array($sumber, ['BNPB', 'APBD'], true)) {
+            throw new \RuntimeException('Sumber barang harus BNPB atau APBD.');
+        }
+
+        // Ambil stok sesuai barang, gudang, dan sumber.
+        $stok = StokBarang::where('barang_id', $barangId)
+            ->where('gudang_id', $gudangId)
+            ->where('sumber', $sumber)
+            ->lockForUpdate()
+            ->first();
+
+        if (! $stok || $stok->jumlah < $jumlah) {
             $barang = Barang::find($barangId);
-            $tersedia = $stok->jumlah ?? 0;
-            throw new \RuntimeException("Stok {$barang?->nama_barang} di gudang tidak cukup (tersedia: {$tersedia}).");
+            $tersedia = $stok?->jumlah ?? 0;
+
+            throw new \RuntimeException(
+                "Stok {$barang?->nama_barang} sumber {$sumber} tidak cukup di gudang (tersedia: {$tersedia})."
+            );
         }
 
         $stok->decrement('jumlah', $jumlah);
@@ -360,35 +522,47 @@ class DistribusiController extends Controller
             'keterangan'          => $keterangan,
         ]);
 
+        // Catat mutasi dengan sumber yang sama.
         MutasiBarang::create([
             'barang_id'  => $barangId,
             'gudang_id'  => $gudangId,
+            'sumber'     => $sumber,
             'user_id'    => auth()->id(),
             'tanggal'    => $tanggal,
             'jam'        => $jam,
             'area'       => 'keluar',
             'jumlah'     => $jumlah,
-            'keterangan' => 'Distribusi ' . $surat->nomor_surat . ($keterangan ? " - {$keterangan}" : ''),
+            'keterangan' => 'Distribusi ' . $surat->nomor_surat
+                . ($keterangan ? " - {$keterangan}" : ''),
         ]);
     }
 
     protected function kembalikanStok(DistribusiDetail $detail): void
     {
         $stok = StokBarang::firstOrCreate(
-            ['barang_id' => $detail->barang_id, 'gudang_id' => $detail->gudang_id],
-            ['jumlah' => 0]
+            [
+                'barang_id' => $detail->barang_id,
+                'gudang_id' => $detail->gudang_id,
+                'sumber'    => $detail->sumber,
+            ],
+            [
+                'jumlah' => 0,
+            ]
         );
+
         $stok->increment('jumlah', $detail->jumlah);
 
         MutasiBarang::create([
             'barang_id'  => $detail->barang_id,
             'gudang_id'  => $detail->gudang_id,
+            'sumber'     => $detail->sumber,
             'user_id'    => auth()->id(),
             'tanggal'    => now()->toDateString(),
             'jam'        => now()->toTimeString(),
             'area'       => 'masuk',
             'jumlah'     => $detail->jumlah,
-            'keterangan' => 'Pembatalan/koreksi distribusi ' . ($detail->suratDistribusi?->nomor_surat ?? ''),
+            'keterangan' => 'Pembatalan/koreksi distribusi '
+                . ($detail->suratDistribusi?->nomor_surat ?? ''),
         ]);
     }
 }

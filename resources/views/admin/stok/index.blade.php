@@ -94,6 +94,9 @@
                             </a>
                         </th>
 
+                        <th class="px-4 py-3 whitespace-nowrap">Gudang</th>
+                        <th class="px-4 py-3 whitespace-nowrap">Sumber</th>
+
                         <th class="px-4 py-3">
                             <a href="{{ request()->fullUrlWithQuery([
                                 'sort' => 'stok',
@@ -120,45 +123,145 @@
 
                         <th class="px-4 py-3 pr-6 text-right whitespace-nowrap">Tindakan</th>
                     </tr>
-                </thead>
+                </thead> 
 
                 <tbody id="barang-table-body" class="divide-y divide-gray-100">
                     @forelse ($barang as $item)
-                        @php($stokBarang = $item->stokBarang->first())
-                        <tr class="hover:bg-gray-50">
-                            <td class="px-4 py-2.5">
-                                <div class="w-14 h-14 rounded overflow-hidden bg-gray-100 flex items-center justify-center">
-                                    @if ($item->foto_url)
-                                        <img src="{{ $item->foto_url }}" class="w-full h-full object-cover">
-                                    @else
-                                        <x-icon name="image" class="w-5 h-5 text-gray-300" />
-                                    @endif
-                                </div>
-                            </td>
 
-                            <td class="px-4 py-2.5 font-medium text-gray-800">{{ $item->nama_barang }}</td>
-                            <td class="px-4 py-2.5 text-gray-700">{{ $item->stok_total ?? 0 }}</td>
-                            <td class="px-4 py-2.5 text-gray-700">{{ $item->satuan }}</td>
-                            <td class="px-4 py-2.5">
-                                <div class="flex justify-end gap-2">
-                                    <a href="{{ route('admin.stok.edit', [$item, 'stok_id' => $stokBarang?->id]) }}"
-                                       title="Edit"
-                                       class="inline-flex items-center justify-center w-9 h-9 rounded bg-blue-50 text-blue-600 hover:bg-blue-100 transition">
-                                        <x-icon name="pencil" class="w-4 h-4" />
-                                    </a>
-                                    <form method="POST" action="{{ route('admin.stok.destroy', [$item, 'stok_id' => $stokBarang?->id]) }}" onsubmit="return confirm('Yakin hapus barang ini?')">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" title="Hapus"
-                                                class="inline-flex items-center justify-center w-9 h-9 rounded bg-red-50 text-red-600 hover:bg-red-100 transition">
-                                            <x-icon name="trash" class="w-4 h-4" />
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
+                        @if ($item->stokBarang->isNotEmpty())
+
+                            @foreach ($item->stokBarang as $stokBarang)
+                                <tr class="hover:bg-gray-50">
+
+                                    <td class="px-4 py-2.5">
+                                        <div class="w-14 h-14 rounded overflow-hidden bg-gray-100 flex items-center justify-center">
+                                            @if ($item->foto_url)
+                                                <img src="{{ $item->foto_url }}"
+                                                    alt="{{ $item->nama_barang }}"
+                                                    class="w-full h-full object-cover">
+                                            @else
+                                                <x-icon name="image" class="w-5 h-5 text-gray-300" />
+                                            @endif
+                                        </div>
+                                    </td>
+
+                                    <td class="px-4 py-2.5 font-medium text-gray-800">
+                                        {{ $item->nama_barang }}
+                                    </td>
+
+                                    <td class="px-4 py-2.5 text-gray-700">
+                                        {{ $stokBarang->gudang?->nama_gudang ?? '-' }}
+                                    </td>
+
+                                    <td class="px-4 py-2.5">
+                                        @if ($stokBarang->sumber === 'BNPB')
+                                            <span class="inline-flex px-2.5 py-1 rounded bg-blue-100 text-blue-700 text-xs font-semibold">
+                                                BNPB
+                                            </span>
+                                        @elseif ($stokBarang->sumber === 'APBD')
+                                            <span class="inline-flex px-2.5 py-1 rounded bg-green-100 text-green-700 text-xs font-semibold">
+                                                APBD
+                                            </span>
+                                        @else
+                                            <span class="inline-flex px-2.5 py-1 rounded bg-gray-100 text-gray-600 text-xs font-semibold">
+                                                Belum ditentukan
+                                            </span>
+                                        @endif
+                                    </td>
+
+                                    <td class="px-4 py-2.5 text-gray-700 font-semibold">
+                                        {{ $stokBarang->jumlah }}
+                                    </td>
+
+                                    <td class="px-4 py-2.5 text-gray-700">
+                                        {{ $item->satuan }}
+                                    </td>
+
+                                    <td class="px-4 py-2.5">
+                                        <div class="flex justify-end gap-2">
+
+                                            <a href="{{ route('admin.stok.edit', [
+                                                $item,
+                                                'stok_id' => $stokBarang->id
+                                            ]) }}"
+                                            title="Edit Stok"
+                                            class="inline-flex items-center justify-center w-9 h-9 rounded bg-blue-50 text-blue-600 hover:bg-blue-100 transition">
+                                                <x-icon name="pencil" class="w-4 h-4" />
+                                            </a>
+
+                                            <form method="POST"
+                                                action="{{ route('admin.stok.destroy', [
+                                                    $item,
+                                                    'stok_id' => $stokBarang->id
+                                                ]) }}"
+                                                onsubmit="return confirm('Yakin hapus stok {{ $stokBarang->sumber ?? 'ini' }} untuk barang {{ addslashes($item->nama_barang) }}?')">
+
+                                                @csrf
+                                                @method('DELETE')
+
+                                                <button type="submit"
+                                                        title="Hapus Stok"
+                                                        class="inline-flex items-center justify-center w-9 h-9 rounded bg-red-50 text-red-600 hover:bg-red-100 transition">
+                                                    <x-icon name="trash" class="w-4 h-4" />
+                                                </button>
+                                            </form>
+
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+
+                        @else
+                            <tr class="hover:bg-gray-50">
+
+                                <td class="px-4 py-2.5">
+                                    <div class="w-14 h-14 rounded overflow-hidden bg-gray-100 flex items-center justify-center">
+                                        @if ($item->foto_url)
+                                            <img src="{{ $item->foto_url }}"
+                                                alt="{{ $item->nama_barang }}"
+                                                class="w-full h-full object-cover">
+                                        @else
+                                            <x-icon name="image" class="w-5 h-5 text-gray-300" />
+                                        @endif
+                                    </div>
+                                </td>
+
+                                <td class="px-4 py-2.5 font-medium text-gray-800">
+                                    {{ $item->nama_barang }}
+                                </td>
+
+                                <td class="px-4 py-2.5 text-gray-500">-</td>
+                                <td class="px-4 py-2.5 text-gray-500">-</td>
+                                <td class="px-4 py-2.5 text-gray-700">0</td>
+                                <td class="px-4 py-2.5 text-gray-700">{{ $item->satuan }}</td>
+
+                                <td class="px-4 py-2.5">
+                                    <div class="flex justify-end">
+
+                                        <form method="POST"
+                                            action="{{ route('admin.stok.destroy', $item) }}"
+                                            onsubmit="return confirm('Yakin hapus barang ini?')">
+
+                                            @csrf
+                                            @method('DELETE')
+
+                                            <button type="submit"
+                                                    title="Hapus Barang"
+                                                    class="inline-flex items-center justify-center w-9 h-9 rounded bg-red-50 text-red-600 hover:bg-red-100 transition">
+                                                <x-icon name="trash" class="w-4 h-4" />
+                                            </button>
+                                        </form>
+
+                                    </div>
+                                </td>
+                            </tr>
+                        @endif
+
                     @empty
                         <tr>
-                            <td colspan="5" class="px-4 py-10 text-center text-gray-400">Belum ada data.</td>
+                            <td colspan="7" class="px-4 py-10 text-center text-gray-400">
+                                Belum ada data.
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>

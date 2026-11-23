@@ -77,27 +77,69 @@
                 @error('stok') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
             </div>
 
-            <div x-data="{ satuan: '{{ old('satuan', $barang->satuan) }}' }">
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Satuan</label>
-                <select x-model="satuan"
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">
+                    Sumber Barang
+                </label>
+
+                <select name="sumber" required
                         class="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-200">
-                    <option value="buah">Buah</option>
-                    <option value="lembar">Lembar</option>
-                    <option value="batang">Batang</option>
-                    <option value="rol">Dus</option>
-                    <option value="box">Paket</option>
-                    <option value="set">Set</option>
-                    <option value="unit">Unit</option>
+                    <option value="">Pilih Sumber Barang</option>
+                    <option value="BNPB" @selected(old('sumber', $stokBarang->sumber) == 'BNPB')>
+                        BNPB
+                    </option>
+                    <option value="APBD" @selected(old('sumber', $stokBarang->sumber) == 'APBD')>
+                        APBD
+                    </option>
+                </select>
+
+                @error('sumber')
+                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div
+                x-data="{
+                    satuan: @js(old('satuan', in_array($barang->satuan, ['Buah', 'Lembar', 'Batang', 'Dus', 'Paket', 'Set', 'Unit']) ? $barang->satuan : 'lainnya'))
+                }"
+            >
+                <label class="block text-sm font-semibold text-gray-700 mb-1">
+                    Satuan
+                </label>
+
+                <select
+                    x-model="satuan"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2"
+                >
+                    <option value="Buah">Buah</option>
+                    <option value="Lembar">Lembar</option>
+                    <option value="Batang">Batang</option>
+                    <option value="Dus">Dus</option>
+                    <option value="Paket">Paket</option>
+                    <option value="Set">Set</option>
+                    <option value="Unit">Unit</option>
                     <option value="lainnya">Lainnya</option>
                 </select>
 
-                <input x-show="satuan === 'lainnya'" type="text" name="satuan_custom" value="{{ old('satuan_custom') }}"
-                    placeholder="Masukkan satuan..." class="w-full border border-gray-300 rounded px-3 py-2 text-sm mt-2 focus:outline-none focus:ring-2 focus:ring-blue-200">
+                <div x-show="satuan === 'lainnya'" x-cloak class="mt-2">
+                    <input
+                        type="text"
+                        name="satuan_custom"
+                        value="{{ old('satuan_custom', in_array($barang->satuan, ['Buah', 'Lembar', 'Batang', 'Dus', 'Paket', 'Set', 'Unit']) ? '' : $barang->satuan) }}"
+                        placeholder="Masukkan satuan custom"
+                        class="w-full border border-gray-300 rounded-lg px-3 py-2"
+                    >
+                </div>
 
-                <input type="hidden" name="satuan" :value="satuan === 'lainnya' ? '' : satuan">
+                <input type="hidden" name="satuan" :value="satuan">
 
-                @error('satuan') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
-                @error('satuan_custom') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+                @error('satuan')
+                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                @enderror
+
+                @error('satuan_custom')
+                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <div>

@@ -14,7 +14,7 @@ class SuratDistribusi extends Model
         'jam',
         'kendaraan',
         'tujuan',
-        'kecamatan',
+        'nama_posko',
         'perihal',
         'tingkat_posko',
         'petugas',

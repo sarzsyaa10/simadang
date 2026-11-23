@@ -11,12 +11,16 @@ class MutasiBarang extends Model
     protected $fillable = [
         'barang_id',
         'gudang_id',
+        'sumber',
         'user_id',
         'tanggal',
         'jam',
         'area',
         'jumlah',
         'keterangan',
+        'tujuan',
+        'kecamatan',
+        'perihal',
     ];
 
     protected function casts(): array

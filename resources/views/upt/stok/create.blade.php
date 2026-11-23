@@ -35,6 +35,27 @@
                 @error('nama_barang') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
             </div>
 
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">
+                    Sumber Barang
+                </label>
+
+                <select name="sumber" required
+                        class="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-200">
+                    <option value="">Pilih Sumber</option>
+                    <option value="BNPB" {{ old('sumber') == 'BNPB' ? 'selected' : '' }}>
+                        BNPB
+                    </option>
+                    <option value="APBD" {{ old('sumber') == 'APBD' ? 'selected' : '' }}>
+                        APBD
+                    </option>
+                </select>
+
+                @error('sumber')
+                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-1">Stok</label>
@@ -42,20 +63,26 @@
                            class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">
                     @error('stok') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                 </div>
+ 
                 <div x-data="{ satuan: '{{ old('satuan') }}' }">
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Satuan</label>
+
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">
+                        Satuan
+                    </label>
 
                     <select x-model="satuan"
                             class="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-200">
+
                         <option value="">Pilih Satuan</option>
-                        <option value="buah">Buah</option>
-                        <option value="lembar">Lembar</option>
-                        <option value="batang">Batang</option>
-                        <option value="rol">Dus</option>
-                        <option value="box">Paket</option>
-                        <option value="set">Set</option>
-                        <option value="set">Unit</option>
+                        <option value="Buah">Buah</option>
+                        <option value="Lembar">Lembar</option>
+                        <option value="Batang">Batang</option>
+                        <option value="Dus">Dus</option>
+                        <option value="Paket">Paket</option>
+                        <option value="Set">Set</option>
+                        <option value="Unit">Unit</option>
                         <option value="lainnya">Lainnya</option>
+
                     </select>
 
                     <input x-show="satuan === 'lainnya'"
@@ -76,6 +103,7 @@
                     @error('satuan_custom')
                         <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
                     @enderror
+
                 </div>
             </div>
 

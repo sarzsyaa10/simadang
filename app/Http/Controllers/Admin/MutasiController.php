@@ -92,28 +92,44 @@ class MutasiController extends Controller
         return view('admin.mutasi.create', compact('barangList', 'gudangList', 'gudangId', 'kategori', 'arah'));
     }
 
+
     public function createKeluar(Request $request)
     {
-        $kategori   = $request->get('kategori', 'logistik_non_permakanan');
-        $gudangId   = $request->get('gudang_id');
+        $kategori = $request->get('kategori', 'logistik_non_permakanan');
+        $gudangId = $request->get('gudang_id');
+
         $barangList = Barang::where('kategori', $kategori)
             ->whereHas('stokBarang', function ($q) {
-                $q->where('jumlah', '>', 0);
+                $q->where('jumlah', '>', 0)
+                ->whereIn('sumber', ['BNPB', 'APBD']);
             })
             ->with(['stokBarang' => function ($q) {
-                $q->where('jumlah', '>', 0);
+                $q->where('jumlah', '>', 0)
+                ->whereIn('sumber', ['BNPB', 'APBD']);
             }])
             ->orderBy('nama_barang')
             ->get();
 
         $barangList->each(function ($b) {
-            $b->stok_per_gudang = $b->stokBarang->pluck('jumlah', 'gudang_id');
+            $b->stok_per_gudang_sumber = $b->stokBarang
+                ->groupBy('gudang_id')
+                ->map(function ($stokGudang) {
+                    return $stokGudang->mapWithKeys(function ($stok) {
+                        return [$stok->sumber => $stok->jumlah];
+                    })->all();
+                })->all();
         });
 
         $gudangList = Gudang::orderBy('nama_gudang')->get();
-        $arah       = 'keluar';
+        $arah = 'keluar';
 
-        return view('admin.mutasi.create', compact('barangList', 'gudangList', 'gudangId', 'kategori', 'arah'));
+        return view('admin.mutasi.create', compact(
+            'barangList',
+            'gudangList',
+            'gudangId',
+            'kategori',
+            'arah'
+        ));
     }
 
     public function store(Request $request)
@@ -121,6 +137,7 @@ class MutasiController extends Controller
         $validated = $request->validate([
             'barang_id'  => 'required|exists:barang,id',
             'gudang_id'  => 'required|exists:gudang,id',
+            'sumber'     => 'required|in:BNPB,APBD',
             'tanggal'    => 'required|date',
             'jam'        => 'required',
             'arah'       => 'required|in:masuk,keluar',
@@ -129,21 +146,22 @@ class MutasiController extends Controller
         ]);
 
         $kategori = Barang::findOrFail($validated['barang_id'])->kategori;
-
         $disesuaikan = false;
 
         DB::transaction(function () use ($validated, &$disesuaikan) {
-            $stok = StokBarang::lockForUpdate()->firstOrCreate(
-                ['barang_id' => $validated['barang_id'], 'gudang_id' => $validated['gudang_id']],
-                ['jumlah' => 0]
+            $stok = $this->ambilStokTerkunci(
+                $validated['barang_id'],
+                $validated['gudang_id'],
+                $validated['sumber'],
+                $validated['arah'] === 'masuk'
             );
 
             $jumlah = $validated['jumlah'];
 
             if ($validated['arah'] === 'keluar') {
-                if ($stok->jumlah <= 0) {
+                if (!$stok || $stok->jumlah <= 0) {
                     throw ValidationException::withMessages([
-                        'jumlah' => 'Stok barang ini sudah habis di gudang yang dipilih, tidak bisa dikeluarkan.',
+                        'jumlah' => 'Stok dengan sumber tersebut belum tersedia di gudang yang dipilih.',
                     ]);
                 }
 
@@ -160,6 +178,7 @@ class MutasiController extends Controller
             MutasiBarang::create([
                 'barang_id'  => $validated['barang_id'],
                 'gudang_id'  => $validated['gudang_id'],
+                'sumber'     => $validated['sumber'],
                 'user_id'    => auth()->id(),
                 'tanggal'    => $validated['tanggal'],
                 'jam'        => $validated['jam'],
@@ -169,34 +188,62 @@ class MutasiController extends Controller
             ]);
         });
 
-        $redirect = redirect()->route('admin.mutasi.index', ['kategori' => $kategori]);
+        $redirect = redirect()->route('admin.mutasi.index', [
+            'kategori' => $kategori,
+        ]);
 
         return $disesuaikan
-            ? $redirect->with('warning', 'Jumlah yang dimasukkan melebihi stok tersedia, jadi otomatis disesuaikan ke jumlah maksimal yang ada di gudang tersebut.')
+            ? $redirect->with('warning', 'Jumlah melebihi stok tersedia. Jumlah otomatis disesuaikan dengan stok maksimal.')
             : $redirect->with('success', 'Mutasi barang berhasil disimpan.');
     }
 
     public function edit(MutasiBarang $mutasi)
     {
         $mutasi->load('barang', 'gudang');
+
         $barangList = Barang::where('kategori', $mutasi->barang->kategori)
-            ->with('stokBarang')
+            ->with(['stokBarang' => function ($q) {
+                $q->where('jumlah', '>', 0);
+            }])
             ->orderBy('nama_barang')
             ->get();
-        $gudangList = Gudang::orderBy('nama_gudang')->get();
 
         $barangList->each(function ($b) use ($mutasi) {
-            $stokPerGudang = $b->stokBarang->pluck('jumlah', 'gudang_id');
+            $stokPerGudangSumber = $b->stokBarang
+                ->groupBy('gudang_id')
+                ->map(function ($stokGudang) {
+                    return $stokGudang->mapWithKeys(function ($stok) {
+                        return [$stok->sumber => $stok->jumlah];
+                    })->all();
+                })->all();
 
-            if ($b->id == $mutasi->barang_id && $mutasi->area === 'keluar') {
-                $gId = $mutasi->gudang_id;
-                $stokPerGudang[$gId] = ($stokPerGudang[$gId] ?? 0) + $mutasi->jumlah;
+            // Kembalikan jumlah transaksi keluar lama ke stok tersedia
+            // agar transaksi tersebut tetap bisa dipilih saat diedit.
+            if (
+                $b->id == $mutasi->barang_id &&
+                $mutasi->area === 'keluar'
+            ) {
+                $gudangId = $mutasi->gudang_id;
+                $sumber = $mutasi->sumber;
+
+                $stokPerGudangSumber[$gudangId] =
+                    $stokPerGudangSumber[$gudangId] ?? [];
+
+                $stokPerGudangSumber[$gudangId][$sumber] =
+                    ($stokPerGudangSumber[$gudangId][$sumber] ?? 0)
+                    + $mutasi->jumlah;
             }
 
-            $b->stok_per_gudang = $stokPerGudang;
+            $b->stok_per_gudang_sumber = $stokPerGudangSumber;
         });
 
-        return view('admin.mutasi.edit', compact('mutasi', 'barangList', 'gudangList'));
+        $gudangList = Gudang::orderBy('nama_gudang')->get();
+
+        return view('admin.mutasi.edit', compact(
+            'mutasi',
+            'barangList',
+            'gudangList'
+        ));
     }
 
     public function update(Request $request, MutasiBarang $mutasi)
@@ -204,6 +251,7 @@ class MutasiController extends Controller
         $validated = $request->validate([
             'barang_id'  => 'required|exists:barang,id',
             'gudang_id'  => 'required|exists:gudang,id',
+            'sumber'     => 'required|in:BNPB,APBD',
             'tanggal'    => 'required|date',
             'jam'        => 'required',
             'arah'       => 'required|in:masuk,keluar',
@@ -211,32 +259,55 @@ class MutasiController extends Controller
             'keterangan' => 'nullable|string|max:255',
         ]);
 
-        $kategori = Barang::findOrFail($validated['barang_id'])->kategori;
+        if (!in_array($mutasi->area, ['masuk', 'keluar'])) {
+            return back()->with('error', 'Jenis mutasi ini tidak dapat diedit melalui form ini.');
+        }
 
+        $kategori = Barang::findOrFail($validated['barang_id'])->kategori;
         $disesuaikan = false;
 
         DB::transaction(function () use ($validated, $mutasi, &$disesuaikan) {
-            $stokLama = StokBarang::lockForUpdate()->firstOrCreate(
-                ['barang_id' => $mutasi->barang_id, 'gudang_id' => $mutasi->gudang_id],
-                ['jumlah' => 0]
+
+            // 1. Kembalikan dampak transaksi lama ke stok asal.
+            $stokLama = $this->ambilStokTerkunci(
+                $mutasi->barang_id,
+                $mutasi->gudang_id,
+                $mutasi->sumber,
+                false
             );
-            if ($mutasi->area === 'keluar') {
-                $stokLama->increment('jumlah', $mutasi->jumlah);
-            } else {
-                $stokLama->decrement('jumlah', $mutasi->jumlah);
+
+            if (!$stokLama) {
+                throw ValidationException::withMessages([
+                    'sumber' => 'Data stok dari transaksi lama tidak ditemukan.',
+                ]);
             }
 
-            $stokBaru = StokBarang::lockForUpdate()->firstOrCreate(
-                ['barang_id' => $validated['barang_id'], 'gudang_id' => $validated['gudang_id']],
-                ['jumlah' => 0]
+            if ($mutasi->area === 'masuk') {
+                if ($stokLama->jumlah < $mutasi->jumlah) {
+                    throw ValidationException::withMessages([
+                        'jumlah' => 'Stok saat ini tidak mencukupi untuk membatalkan transaksi masuk lama.',
+                    ]);
+                }
+
+                $stokLama->decrement('jumlah', $mutasi->jumlah);
+            } else {
+                $stokLama->increment('jumlah', $mutasi->jumlah);
+            }
+
+            // 2. Terapkan transaksi baru ke sumber yang dipilih.
+            $stokBaru = $this->ambilStokTerkunci(
+                $validated['barang_id'],
+                $validated['gudang_id'],
+                $validated['sumber'],
+                $validated['arah'] === 'masuk'
             );
 
             $jumlah = $validated['jumlah'];
 
             if ($validated['arah'] === 'keluar') {
-                if ($stokBaru->jumlah <= 0) {
+                if (!$stokBaru || $stokBaru->jumlah <= 0) {
                     throw ValidationException::withMessages([
-                        'jumlah' => 'Stok barang ini sudah habis di gudang yang dipilih, tidak bisa dikeluarkan.',
+                        'jumlah' => 'Stok dari sumber yang dipilih tidak tersedia.',
                     ]);
                 }
 
@@ -250,9 +321,11 @@ class MutasiController extends Controller
                 $stokBaru->increment('jumlah', $jumlah);
             }
 
+            // 3. Perbarui riwayat transaksi.
             $mutasi->update([
                 'barang_id'  => $validated['barang_id'],
                 'gudang_id'  => $validated['gudang_id'],
+                'sumber'     => $validated['sumber'],
                 'tanggal'    => $validated['tanggal'],
                 'jam'        => $validated['jam'],
                 'area'       => $validated['arah'],
@@ -261,10 +334,12 @@ class MutasiController extends Controller
             ]);
         });
 
-        $redirect = redirect()->route('admin.mutasi.index', ['kategori' => $kategori]);
+        $redirect = redirect()->route('admin.mutasi.index', [
+            'kategori' => $kategori,
+        ]);
 
         return $disesuaikan
-            ? $redirect->with('warning', 'Jumlah yang dimasukkan melebihi stok tersedia, jadi otomatis disesuaikan ke jumlah maksimal yang ada di gudang tersebut.')
+            ? $redirect->with('warning', 'Jumlah melebihi stok tersedia. Jumlah otomatis disesuaikan dengan stok maksimal.')
             : $redirect->with('success', 'Mutasi barang berhasil diperbarui.');
     }
 
@@ -273,15 +348,29 @@ class MutasiController extends Controller
         $kategori = $mutasi->barang->kategori;
 
         DB::transaction(function () use ($mutasi) {
-            $stok = StokBarang::firstOrCreate(
-                ['barang_id' => $mutasi->barang_id, 'gudang_id' => $mutasi->gudang_id],
-                ['jumlah' => 0]
+            $stok = $this->ambilStokTerkunci(
+                $mutasi->barang_id,
+                $mutasi->gudang_id,
+                $mutasi->sumber,
+                false
             );
 
-            if ($mutasi->area === 'keluar') {
-                $stok->increment('jumlah', $mutasi->jumlah);
-            } else {
+            if (!$stok) {
+                throw ValidationException::withMessages([
+                    'sumber' => 'Data stok dari transaksi ini tidak ditemukan.',
+                ]);
+            }
+
+            if ($mutasi->area === 'masuk') {
+                if ($stok->jumlah < $mutasi->jumlah) {
+                    throw ValidationException::withMessages([
+                        'jumlah' => 'Stok tidak mencukupi untuk menghapus transaksi masuk ini.',
+                    ]);
+                }
+
                 $stok->decrement('jumlah', $mutasi->jumlah);
+            } elseif ($mutasi->area === 'keluar') {
+                $stok->increment('jumlah', $mutasi->jumlah);
             }
 
             $mutasi->delete();
@@ -290,5 +379,29 @@ class MutasiController extends Controller
         return redirect()
             ->route('admin.mutasi.index', ['kategori' => $kategori])
             ->with('success', 'Data mutasi berhasil dihapus.');
+    }
+
+    private function ambilStokTerkunci(
+    $barangId,
+    $gudangId,
+    $sumber,
+    $buatJikaTidakAda = false
+    ) {
+        $stok = StokBarang::where('barang_id', $barangId)
+            ->where('gudang_id', $gudangId)
+            ->where('sumber', $sumber)
+            ->lockForUpdate()
+            ->first();
+
+        if (!$stok && $buatJikaTidakAda) {
+            $stok = StokBarang::create([
+                'barang_id' => $barangId,
+                'gudang_id' => $gudangId,
+                'sumber'    => $sumber,
+                'jumlah'    => 0,
+            ]);
+        }
+
+        return $stok;
     }
 }

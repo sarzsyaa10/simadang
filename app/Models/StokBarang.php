@@ -11,6 +11,7 @@ class StokBarang extends Model
     protected $fillable = [
         'barang_id',
         'gudang_id',
+        'sumber',
         'jumlah',
     ];
 
