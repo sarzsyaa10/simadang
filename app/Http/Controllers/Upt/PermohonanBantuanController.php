@@ -57,6 +57,30 @@ class PermohonanBantuanController extends Controller
         ]);
     }
 
+    /**
+     * Simpan daftar barang yang dibutuhkan.
+     *
+     * Permohonan hanya MENCATAT kebutuhan. Fungsi ini sengaja tidak
+     * membuat Barang baru dan tidak menyentuh stok. Nama barang disimpan
+     * di detail permohonan; barang_id hanya diisi bila nama cocok dengan
+     * barang yang sudah ada di master (supaya admin bisa melihat stoknya).
+     */
+    private function simpanDetail(PermohonanBantuan $permohonan, array $items): void
+    {
+        foreach ($items as $item) {
+            $nama = trim($item['nama_barang']);
+
+            $barang = Barang::whereRaw('LOWER(nama_barang) = ?', [mb_strtolower($nama)])->first();
+
+            PermohonanBantuanDetail::create([
+                'permohonan_bantuan_id' => $permohonan->id,
+                'barang_id' => $barang?->id,
+                'nama_barang' => $barang->nama_barang ?? $nama,
+                'jumlah' => $item['jumlah'],
+            ]);
+        }
+    }
+
     public function store(Request $request)
     {
         $request->validate([
@@ -80,25 +104,7 @@ class PermohonanBantuanController extends Controller
             'user_id' => auth()->id(),
         ]);
 
-        foreach ($request->barang as $item) {
-            // Cek dulu apakah barang dengan nama ini sudah ada (biar tidak duplikat)
-            $barang = Barang::whereRaw('LOWER(nama_barang) = ?', [strtolower(trim($item['nama_barang']))])->first();
-
-            if (! $barang) {
-                // Beneran barang baru, belum pernah ada di sistem
-                $barang = Barang::create([
-                    'nama_barang' => trim($item['nama_barang']),
-                    'kategori' => 'logistik_non_permakanan', // default, admin bisa perbaiki nanti
-                    'satuan' => '-',
-                ]);
-            }
-
-            PermohonanBantuanDetail::create([
-                'permohonan_bantuan_id' => $permohonan->id,
-                'barang_id' => $barang->id,
-                'jumlah' => $item['jumlah'],
-            ]);
-        }
+        $this->simpanDetail($permohonan, $request->barang);
 
         return redirect()->route('upt.permohonan.index')->with('success', 'Permohonan bantuan berhasil diajukan.');
     }
@@ -164,23 +170,7 @@ class PermohonanBantuanController extends Controller
         // Hapus detail lama, ganti dengan yang baru (paling simpel & aman)
         $permohonan->permohonanBantuanDetail()->delete();
 
-        foreach ($request->barang as $item) {
-            $barang = Barang::whereRaw('LOWER(nama_barang) = ?', [strtolower(trim($item['nama_barang']))])->first();
-
-            if (! $barang) {
-                $barang = Barang::create([
-                    'nama_barang' => trim($item['nama_barang']),
-                    'kategori' => 'logistik_non_permakanan',
-                    'satuan' => '-',
-                ]);
-            }
-
-            PermohonanBantuanDetail::create([
-                'permohonan_bantuan_id' => $permohonan->id,
-                'barang_id' => $barang->id,
-                'jumlah' => $item['jumlah'],
-            ]);
-        }
+        $this->simpanDetail($permohonan, $request->barang);
 
         return redirect()->route('upt.permohonan.index')->with('success', 'Permohonan berhasil diperbarui.');
     }

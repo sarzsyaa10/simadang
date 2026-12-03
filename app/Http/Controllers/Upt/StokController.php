@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Upt;
 use App\Http\Controllers\Controller;
 use App\Models\Barang;
 use App\Models\StokBarang;
+use App\Models\MutasiBarang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -105,14 +106,11 @@ class StokController extends Controller
     {
         $gudangId = $this->gudangId();
 
-        // Rapikan input agar spasi tersembunyi tidak menyebabkan
-        // perbedaan nama barang atau satuan.
         $request->merge([
             'nama_barang' => trim((string) $request->input('nama_barang')),
             'satuan' => trim((string) $request->input('satuan')),
         ]);
 
-        // Menangani pilihan satuan "Lainnya".
         if (
             !$request->filled('satuan') &&
             $request->filled('satuan_custom')
@@ -128,6 +126,8 @@ class StokController extends Controller
             'sumber'      => 'required|in:BNPB,APBD',
             'satuan'      => 'required|string|max:50',
             'stok'        => 'required|integer|min:0',
+            'tanggal'     => 'required|date',
+            'jam'         => 'required|date_format:H:i',
             'foto'        => 'nullable|image|max:2048',
             'deskripsi'   => 'nullable|string',
         ]);
@@ -161,8 +161,6 @@ class StokController extends Controller
                     })
                     ->first();
 
-                // Jika belum ditemukan di gudang ini, cari master
-                // barang dengan nama dan kategori yang sama.
                 if (!$barang) {
                     $barang = Barang::whereRaw(
                         'LOWER(TRIM(nama_barang)) = ?',
@@ -203,8 +201,6 @@ class StokController extends Controller
                     ]);
                 }
 
-                // Periksa apakah sumber yang dipilih sudah tersedia
-                // untuk barang dan gudang UPT tersebut.
                 $stokSudahAda = StokBarang::where('barang_id', $barang->id)
                     ->where('gudang_id', $gudangId)
                     ->where('sumber', $validated['sumber'])
@@ -223,6 +219,21 @@ class StokController extends Controller
                     'sumber'    => $validated['sumber'],
                     'jumlah'    => $validated['stok'],
                 ]);
+
+                // Catat penambahan stok awal ke riwayat mutasi.
+                if ($validated['stok'] > 0) {
+                    MutasiBarang::create([
+                        'barang_id'  => $barang->id,
+                        'gudang_id'  => $gudangId,
+                        'user_id'    => auth()->id(),
+                        'sumber'     => $validated['sumber'],
+                        'tanggal'    => $validated['tanggal'],
+                        'jam'        => $validated['jam'] . ':00',
+                        'area'       => 'masuk',
+                        'jumlah'     => $validated['stok'],
+                        'keterangan' => 'Penambahan stok awal barang',
+                    ]);
+                }
             });
         } catch (\Throwable $e) {
             if ($fotoPath) {
@@ -295,10 +306,36 @@ class StokController extends Controller
         $barang = $stok;
         $gudang = auth()->user()->gudang;
 
+        $daftarSatuan = [
+            'Buah',
+            'Lembar',
+            'Batang',
+            'Dus',
+            'Paket',
+            'Set',
+            'Unit',
+        ];
+
+        $satuanLama = $request->session()->get(
+            '_old_input.satuan',
+            $barang->satuan
+        );
+
+        $satuanTerpilih = in_array($satuanLama, $daftarSatuan)
+            ? $satuanLama
+            : 'lainnya';
+
+        $satuanCustom = $request->session()->get(
+            '_old_input.satuan_custom',
+            $satuanTerpilih === 'lainnya' ? $satuanLama : ''
+        );
+
         return view('upt.stok.edit', compact(
             'barang',
             'stokBarang',
-            'gudang'
+            'gudang',
+            'satuanTerpilih',
+            'satuanCustom'
         ));
     }
 
@@ -311,12 +348,10 @@ class StokController extends Controller
 
         $stokBarang = $this->stokMilikSendiri($stok, $sumberLama);
 
-        // Jika form edit belum mengirim sumber, gunakan sumber lama.
         $request->merge([
             'sumber' => $request->input('sumber', $stokBarang->sumber),
         ]);
 
-        // Menangani pilihan satuan "Lainnya".
         if (
             !$request->filled('satuan') &&
             $request->filled('satuan_custom')
@@ -342,7 +377,6 @@ class StokController extends Controller
 
         $gudangId = $this->gudangId();
 
-        // Cegah dua baris stok dengan barang, gudang, dan sumber sama.
         $sumberSudahAda = StokBarang::where('barang_id', $stok->id)
             ->where('gudang_id', $gudangId)
             ->where('sumber', $validated['sumber'])
@@ -369,8 +403,23 @@ class StokController extends Controller
                 $stok,
                 $stokBarang,
                 $validated,
-                $fotoPathBaru
+                $fotoPathBaru,
+                $gudangId
             ) {
+                $stokTerkunci = StokBarang::where('id', $stokBarang->id)
+                    ->where('barang_id', $stok->id)
+                    ->where('gudang_id', $gudangId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $jumlahLama = (int) $stokTerkunci->jumlah;
+                $jumlahBaru = (int) $validated['stok'];
+
+                $sumberLama = $stokTerkunci->sumber;
+                $sumberBaru = $validated['sumber'];
+
+                $sumberBerubah = $sumberLama !== $sumberBaru;
+
                 $stok->update([
                     'nama_barang' => $validated['nama_barang'],
                     'satuan'      => $validated['satuan'],
@@ -378,9 +427,59 @@ class StokController extends Controller
                     'deskripsi'   => $validated['deskripsi'] ?? null,
                 ]);
 
-                $stokBarang->update([
-                    'sumber' => $validated['sumber'],
-                    'jumlah' => $validated['stok'],
+                $sekarang = now();
+
+                if ($sumberBerubah) {
+                    if ($jumlahLama > 0) {
+                        MutasiBarang::create([
+                            'barang_id'  => $stok->id,
+                            'gudang_id'  => $gudangId,
+                            'user_id'    => auth()->id(),
+                            'sumber'     => $sumberLama,
+                            'tanggal'    => $sekarang->toDateString(),
+                            'jam'        => $sekarang->format('H:i:s'),
+                            'area'       => 'penyesuaian',
+                            'jumlah'     => $jumlahLama,
+                            'keterangan' => 'Koreksi sumber stok: pengurangan dari sumber ' . $sumberLama,
+                        ]);
+                    }
+
+                    if ($jumlahBaru > 0) {
+                        MutasiBarang::create([
+                            'barang_id'  => $stok->id,
+                            'gudang_id'  => $gudangId,
+                            'user_id'    => auth()->id(),
+                            'sumber'     => $sumberBaru,
+                            'tanggal'    => $sekarang->toDateString(),
+                            'jam'        => $sekarang->format('H:i:s'),
+                            'area'       => 'penyesuaian',
+                            'jumlah'     => $jumlahBaru,
+                            'keterangan' => 'Koreksi sumber stok: penambahan ke sumber ' . $sumberBaru,
+                        ]);
+                    }
+                } else {
+                    $selisih = $jumlahBaru - $jumlahLama;
+
+                    if ($selisih !== 0) {
+                        MutasiBarang::create([
+                            'barang_id'  => $stok->id,
+                            'gudang_id'  => $gudangId,
+                            'user_id'    => auth()->id(),
+                            'sumber'     => $sumberBaru,
+                            'tanggal'    => $sekarang->toDateString(),
+                            'jam'        => $sekarang->format('H:i:s'),
+                            'area'       => 'penyesuaian',
+                            'jumlah'     => abs($selisih),
+                            'keterangan' => $selisih > 0
+                                ? 'Penyesuaian stok opname: penambahan sebanyak ' . abs($selisih)
+                                : 'Penyesuaian stok opname: pengurangan sebanyak ' . abs($selisih),
+                        ]);
+                    }
+                }
+
+                $stokTerkunci->update([
+                    'sumber' => $sumberBaru,
+                    'jumlah' => $jumlahBaru,
                 ]);
             });
         } catch (\Throwable $e) {

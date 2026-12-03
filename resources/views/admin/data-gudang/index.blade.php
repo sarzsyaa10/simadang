@@ -13,7 +13,7 @@
         <a href="{{ route('admin.data-gudang.index') }}"
            class="inline-flex items-center gap-1.5 bg-white border text-gray-600 text-sm px-4 py-2 rounded hover:bg-gray-50">
             <iconify-icon icon="mdi:refresh" width="16" height="16"></iconify-icon>
-            Reset
+            Reload
         </a>
         <a href="{{ route('admin.data-gudang.create') }}"
            class="inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white text-sm px-4 py-2 rounded">

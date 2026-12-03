@@ -90,7 +90,7 @@ class StokController extends Controller
             $query->where(
                 'nama_barang',
                 'like',
-                "%{$search}%"
+                "%{$search}%" 
             );
         }
 

@@ -73,7 +73,7 @@
                 <tbody>
                     @forelse($permohonan->permohonanBantuanDetail as $detail)
                         <tr class="border-b align-top">
-                            <td class="p-2 text-gray-700">{{ $detail->barang->nama_barang ?? '-' }}</td>
+                            <td class="p-2 text-gray-700">{{ $detail->nama_tampil }}</td>
                             <td class="p-2 text-gray-700">{{ $detail->jumlah }}</td>
                             <td class="p-2 text-gray-700">{{ $detail->barang->satuan ?? '-' }}</td>
                             <td class="p-2">

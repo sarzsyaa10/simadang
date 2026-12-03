@@ -13,6 +13,11 @@ class StokController extends Controller
     {
         $search   = $request->get('q');
         $gudangId = $request->get('gudang_id');
+        $sumber = strtoupper($request->get('sumber', ''));
+
+        if (!in_array($sumber, ['BNPB', 'APBD'])) {
+            $sumber = '';
+        }
 
         $perPage = (int) $request->get('per_page', 10);
 
@@ -23,25 +28,40 @@ class StokController extends Controller
         $query = Barang::query()
             ->where('kategori', $kategori);
 
-        $query->selectRaw(
-            'barang.*, (
-                select coalesce(sum(jumlah), 0)
-                from stok_barang
-                where stok_barang.barang_id = barang.id'
-                . ($gudangId ? ' and stok_barang.gudang_id = ?' : '') .
-            ') as stok_urut',
-            $gudangId ? [$gudangId] : []
-        );
+        $subquery = '(
+            select coalesce(sum(jumlah), 0)
+            from stok_barang
+            where stok_barang.barang_id = barang.id';
+
+        $bindings = [];
 
         if ($gudangId) {
-            $query->with([
-                'stokBarang' => function ($q) use ($gudangId) {
+            $subquery .= ' and stok_barang.gudang_id = ?';
+            $bindings[] = $gudangId;
+        }
+
+        if ($sumber) {
+            $subquery .= ' and stok_barang.sumber = ?';
+            $bindings[] = $sumber;
+        }
+
+        $subquery .= ') as stok_urut';
+
+        $query->selectRaw('barang.*, ' . $subquery, $bindings);
+
+        $query->with([
+            'stokBarang' => function ($q) use ($gudangId, $sumber) {
+                if ($gudangId) {
                     $q->where('gudang_id', $gudangId);
                 }
-            ]);
-        } else {
-            $query->with('stokBarang.gudang');
-        }
+
+                if ($sumber) {
+                    $q->where('sumber', $sumber);
+                }
+
+                $q->with('gudang');
+            }
+        ]);
 
         if ($search) {
             $query->where('nama_barang', 'like', "%{$search}%");
@@ -69,6 +89,18 @@ class StokController extends Controller
         $barang->getCollection()->transform(function ($item) use ($gudangTerpilih, $kategoriLabel, $gudangId) {
 
             $item->stok_tampil = $item->stokBarang->sum('jumlah');
+            $item->sumber_label = $item->stokBarang
+                ->map(function ($stok) {
+                    return $stok->sumber
+                        ? strtoupper($stok->sumber)
+                        : 'Belum Ditentukan';
+                })
+                ->unique()
+                ->implode(', ');
+
+            if (!$item->sumber_label) {
+                $item->sumber_label = 'Belum Ada Data';
+            }
 
             if ($gudangId) {
                 $item->gudang_label = $gudangTerpilih
@@ -89,7 +121,8 @@ class StokController extends Controller
             'kategori',
             'kategoriLabel',
             'pageTitle',
-            'gudangId'
+            'gudangId',
+            'sumber'
         ));
     }
 }

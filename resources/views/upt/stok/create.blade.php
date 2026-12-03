@@ -27,94 +27,24 @@
               x-data="{ preview: null }">
             @csrf
             <input type="hidden" name="kategori" value="{{ $kategori }}">
-
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Barang</label>
-                <input type="text" name="nama_barang" value="{{ old('nama_barang') }}" required
-                       class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">
-                @error('nama_barang') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
-            </div>
-
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">
-                    Sumber Barang
-                </label>
-
-                <select name="sumber" required
-                        class="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-200">
-                    <option value="">Pilih Sumber</option>
-                    <option value="BNPB" {{ old('sumber') == 'BNPB' ? 'selected' : '' }}>
-                        BNPB
-                    </option>
-                    <option value="APBD" {{ old('sumber') == 'APBD' ? 'selected' : '' }}>
-                        APBD
-                    </option>
-                </select>
-
-                @error('sumber')
-                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                @enderror
-            </div>
-
             <div class="grid grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">Stok</label>
-                    <input type="number" name="stok" min="0" value="{{ old('stok') }}" required
-                           class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">
-                    @error('stok') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
-                </div>
- 
-                <div x-data="{ satuan: '{{ old('satuan') }}' }">
-
-                    <label class="block text-sm font-semibold text-gray-700 mb-1">
-                        Satuan
-                    </label>
-
-                    <select x-model="satuan"
-                            class="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-200">
-
-                        <option value="">Pilih Satuan</option>
-                        <option value="Buah">Buah</option>
-                        <option value="Lembar">Lembar</option>
-                        <option value="Batang">Batang</option>
-                        <option value="Dus">Dus</option>
-                        <option value="Paket">Paket</option>
-                        <option value="Set">Set</option>
-                        <option value="Unit">Unit</option>
-                        <option value="lainnya">Lainnya</option>
-
-                    </select>
-
-                    <input x-show="satuan === 'lainnya'"
-                        type="text"
-                        name="satuan_custom"
-                        value="{{ old('satuan_custom') }}"
-                        placeholder="Masukkan satuan..."
-                        class="w-full border border-gray-300 rounded px-3 py-2 text-sm mt-2 focus:outline-none focus:ring-2 focus:ring-blue-200">
-
-                    <input type="hidden"
-                        name="satuan"
-                        :value="satuan === 'lainnya' ? '' : satuan">
-
-                    @error('satuan')
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Tanggal</label>
+                    <input type="date" name="tanggal" value="{{ old('tanggal') }}" required
+                        class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">
+                    @error('tanggal')
                         <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
                     @enderror
+                </div>
 
-                    @error('satuan_custom')
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Jam</label>
+                    <input type="time" name="jam" value="{{ old('jam', now()->format('H:i')) }}" required
+                        class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">
+                    @error('jam')
                         <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
                     @enderror
-
                 </div>
-            </div>
-
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Gudang</label>
-                <div class="relative">
-                    <input type="text" value="{{ $gudang->nama_gudang ?? '-' }}" disabled
-                           class="w-full border border-gray-300 rounded pl-3 pr-9 py-2 text-sm bg-gray-100 text-gray-600 cursor-not-allowed">
-                    <x-icon name="lock" class="w-3.5 h-3.5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2" />
-                </div>
-                <p class="text-xs text-gray-400 mt-1">Barang otomatis disimpan ke gudang UPT anda.</p>
             </div>
 
             <div>
@@ -164,8 +94,97 @@
             </div>
 
             <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Barang</label>
+                <input type="text" name="nama_barang" value="{{ old('nama_barang') }}" placeholder="Pilih Barang" required
+                       class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">
+                @error('nama_barang') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">
+                    Sumber Barang
+                </label>
+
+                <select name="sumber" required
+                        class="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-200">
+                    <option value="">Pilih Sumber Barang</option>
+                    <option value="BNPB" {{ old('sumber') == 'BNPB' ? 'selected' : '' }}>
+                        BNPB
+                    </option>
+                    <option value="APBD" {{ old('sumber') == 'APBD' ? 'selected' : '' }}>
+                        APBD
+                    </option>
+                </select>
+
+                @error('sumber')
+                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Stok</label>
+                    <input type="number" name="stok" min="0" value="{{ old('stok') }}" placeholder="Jumlah Angka Stok" required
+                           class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">
+                    @error('stok') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+                </div>
+ 
+                <div x-data="{ satuan: '{{ old('satuan') }}' }">
+
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">
+                        Satuan
+                    </label>
+
+                    <select x-model="satuan" required
+                            class="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-200">
+
+                        <option value="">Pilih Satuan</option>
+                        <option value="Buah">Buah</option>
+                        <option value="Lembar">Lembar</option>
+                        <option value="Batang">Batang</option>
+                        <option value="Dus">Dus</option>
+                        <option value="Paket">Paket</option>
+                        <option value="Set">Set</option>
+                        <option value="Unit">Unit</option>
+                        <option value="lainnya">Lainnya</option>
+
+                    </select>
+
+                    <input x-show="satuan === 'lainnya'"
+                        type="text"
+                        name="satuan_custom"
+                        value="{{ old('satuan_custom') }}"
+                        placeholder="Masukkan satuan..."
+                        class="w-full border border-gray-300 rounded px-3 py-2 text-sm mt-2 focus:outline-none focus:ring-2 focus:ring-blue-200">
+
+                    <input type="hidden"
+                        name="satuan"
+                        :value="satuan === 'lainnya' ? '' : satuan">
+
+                    @error('satuan')
+                        <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                    @enderror
+
+                    @error('satuan_custom')
+                        <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                    @enderror
+
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Gudang</label>
+                <div class="relative">
+                    <input type="text" value="{{ $gudang->nama_gudang ?? '-' }}" disabled
+                           class="w-full border border-gray-300 rounded pl-3 pr-9 py-2 text-sm bg-gray-100 text-gray-600 cursor-not-allowed">
+                    <x-icon name="lock" class="w-3.5 h-3.5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                </div>
+                <p class="text-xs text-gray-400 mt-1">Barang otomatis disimpan ke gudang UPT anda.</p>
+            </div>
+
+            <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Deskripsi</label>
-                <textarea name="deskripsi" rows="3"
+                <textarea name="deskripsi" rows="3" placeholder="Isi Deskripsi"
                           class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">{{ old('deskripsi') }}</textarea>
             </div>
 

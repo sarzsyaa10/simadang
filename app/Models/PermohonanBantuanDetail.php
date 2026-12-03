@@ -11,6 +11,7 @@ class PermohonanBantuanDetail extends Model
     protected $fillable = [
         'permohonan_bantuan_id',
         'barang_id',
+        'nama_barang',
         'jumlah',
         'status',
         'keterangan',
@@ -24,5 +25,12 @@ class PermohonanBantuanDetail extends Model
     public function barang()
     {
         return $this->belongsTo(Barang::class, 'barang_id');
+    }
+
+    /*Nama barang yang ditampilkan: dari master bila terhubung,
+    kalau tidak dari teks yang diketik pemohon. */
+    public function getNamaTampilAttribute(): string
+    {
+        return $this->barang->nama_barang ?? $this->nama_barang ?? '-';
     }
 }

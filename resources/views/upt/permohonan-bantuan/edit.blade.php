@@ -20,7 +20,7 @@
 
     $existingRows = $permohonan->permohonanBantuanDetail->map(function ($d) {
         return [
-            'search' => $d->barang->nama_barang ?? '',
+            'search' => $d->nama_tampil === '-' ? '' : $d->nama_tampil,
             'jumlah' => $d->jumlah,
             'open' => false,
         ];

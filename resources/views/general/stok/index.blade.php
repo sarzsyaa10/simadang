@@ -61,9 +61,21 @@
                 <x-icon name="chevron-down" class="w-3.5 h-3.5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
+            <div class="relative w-full sm:w-44">
+                <select name="sumber" onchange="this.form.submit()"
+                        class="w-full appearance-none border border-gray-300 rounded pl-3 pr-9 py-2.5 text-sm bg-white">
+                    <option value="">Semua Sumber</option>
+                    <option value="BNPB" @selected($sumber == 'BNPB')>BNPB</option>
+                    <option value="APBD" @selected($sumber == 'APBD')>APBD</option>
+                </select>
+
+                <x-icon name="chevron-down"
+                        class="w-3.5 h-3.5 text-gray-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
             <button type="submit"
                     class="inline-flex items-center justify-center gap-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-semibold px-4 py-2.5 rounded transition whitespace-nowrap">
-                Refresh <x-icon name="refresh" class="w-4 h-4" />
+                Reload <x-icon name="refresh" class="w-4 h-4" />
             </button>
         </form>
 
@@ -77,6 +89,10 @@
 
                 @if (request('gudang_id'))
                     <input type="hidden" name="gudang_id" value="{{ request('gudang_id') }}">
+                @endif
+
+                @if (request('sumber'))
+                    <input type="hidden" name="sumber" value="{{ request('sumber') }}">
                 @endif
 
                 <span>Show</span>
@@ -129,6 +145,7 @@
                                         satuan: @js($item->satuan),
                                         kategori: @js($item->kategori_label),
                                         gudang: @js($item->gudang_label),
+                                        sumber: @js($item->sumber_label),
                                         deskripsi: @js($item->deskripsi ?: 'Belum ada deskripsi untuk barang ini.'),
                                         foto: @js($item->foto_url)
                                     }; open = true"
@@ -197,13 +214,19 @@
                                 <p class="text-xs text-gray-400">Kategori</p>
                                 <p class="text-sm font-semibold text-[#0f1f3d]" x-text="selected.kategori"></p>
                             </div>
+
                             <div class="bg-gray-50 rounded px-3 py-2">
                                 <p class="text-xs text-gray-400">Gudang</p>
                                 <p class="text-sm font-semibold text-[#0f1f3d]" x-text="selected.gudang"></p>
                             </div>
+
+                            <div class="bg-gray-50 rounded px-3 py-2 col-span-2">
+                                <p class="text-xs text-gray-400">Sumber Dana</p>
+                                <p class="text-sm font-semibold text-[#0f1f3d]" x-text="selected.sumber"></p>
+                            </div>
                         </div>
 
-                        <div class="mt-4">
+                        <div class="mt-4 px-3">
                             <p class="text-sm font-semibold text-gray-700 mb-1">Deskripsi Lengkap</p>
                             <p class="text-sm text-gray-500 leading-relaxed" x-text="selected.deskripsi"></p>
                         </div>

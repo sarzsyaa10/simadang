@@ -324,7 +324,7 @@
 
         {{-- INFORMASI CETAK --}}
         <p class="small" style="margin-top: 8px;">
-            Dicetak otomatis oleh SIMADANG pada {{ $tanggalCetak }}.
+            Dicetak otomatis oleh SIAP MADANG pada {{ $tanggalCetak }}.
         </p>
 
         {{-- TANDA TANGAN --}}

@@ -129,9 +129,9 @@
 
                     <option value="">Pilih Sumber</option>
 
-                    <option value="BNBP"
-                        {{ old('sumber', $mutasi->sumber) === 'BNBP' ? 'selected' : '' }}>
-                        BNBP
+                    <option value="BNPB"
+                        {{ old('sumber', $mutasi->sumber) === 'BNPB' ? 'selected' : '' }}>
+                        BNPB
                     </option>
 
                     <option value="APBD"

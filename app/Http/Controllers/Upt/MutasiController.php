@@ -59,6 +59,10 @@ class MutasiController extends Controller
                     ->limit(1),
                 $direction
             );
+        } elseif ($sort === 'tanggal') {
+            $query->orderBy('tanggal', $direction)
+                ->orderBy('jam', $direction)
+                ->orderBy('id', $direction);
         } else {
             $query->orderBy($sort, $direction);
         }
@@ -269,34 +273,57 @@ class MutasiController extends Controller
     public function update(Request $request, MutasiBarang $mutasi)
     {
         $mutasi = $this->mutasiMilikSendiri($mutasi);
+
+        if (!in_array($mutasi->area, ['masuk', 'keluar'])) {
+            return back()->with(
+                'error',
+                'Jenis mutasi ini tidak dapat diedit melalui form ini.'
+            );
+        }
+
         $gudangId = $this->gudangId();
 
-        $validated = $this->validasiMutasi($request);
-        $disesuaikan = false;
+        $validated = $request->validate([
+            'barang_id' => 'required|exists:barang,id',
+            'sumber' => 'required|in:BNPB,APBD',
+            'tanggal' => 'required|date',
+            'jam' => 'required',
+            'arah' => 'required|in:masuk,keluar',
+            'jumlah' => 'required|integer|min:1',
+            'keterangan' => 'nullable|string|max:255',
+            'tujuan' => 'required_if:arah,keluar|nullable|string|max:150',
+            'kecamatan' => 'required_if:arah,keluar|nullable|string|max:100',
+            'perihal' => 'required_if:arah,keluar|nullable|string|max:255',
+        ]);
 
-        DB::transaction(function () use (
-            $validated, $mutasi, $gudangId, &$disesuaikan
-        ) {
-            // Kembalikan efek transaksi lama.
-            $stokLama = $this->ambilStok(
-                $mutasi->barang_id,
-                $gudangId,
-                $mutasi->sumber
-            );
+        DB::transaction(function () use ($mutasi, $validated, $gudangId) {
 
-            if ($mutasi->area === 'keluar') {
-                $stokLama->increment('jumlah', $mutasi->jumlah);
-            } else {
+            $stokLama = StokBarang::where('barang_id', $mutasi->barang_id)
+                ->where('gudang_id', $gudangId)
+                ->where('sumber', $mutasi->sumber)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$stokLama) {
+                throw ValidationException::withMessages([
+                    'jumlah' => 'Data stok dari mutasi sebelumnya tidak ditemukan.',
+                ]);
+            }
+
+            // Kembalikan pengaruh mutasi sebelumnya.
+            if ($mutasi->area === 'masuk') {
                 if ($stokLama->jumlah < $mutasi->jumlah) {
                     throw ValidationException::withMessages([
-                        'jumlah' => 'Stok tidak mencukupi untuk membatalkan mutasi masuk lama. Periksa transaksi berikutnya terlebih dahulu.',
+                        'jumlah' => 'Stok tidak mencukupi untuk mengubah mutasi masuk ini. Periksa transaksi berikutnya terlebih dahulu.',
                     ]);
                 }
 
                 $stokLama->decrement('jumlah', $mutasi->jumlah);
+            } else {
+                $stokLama->increment('jumlah', $mutasi->jumlah);
             }
 
-            // Terapkan transaksi baru pada sumber yang dipilih.
+            // Ambil stok berdasarkan data mutasi yang baru.
             $stokBaru = $this->ambilStok(
                 $validated['barang_id'],
                 $gudangId,
@@ -305,16 +332,12 @@ class MutasiController extends Controller
 
             $jumlah = $validated['jumlah'];
 
+            // Terapkan pengaruh mutasi yang baru.
             if ($validated['arah'] === 'keluar') {
-                if ($stokBaru->jumlah <= 0) {
+                if ($stokBaru->jumlah < $jumlah) {
                     throw ValidationException::withMessages([
-                        'jumlah' => 'Stok dari sumber yang dipilih sudah habis.',
+                        'jumlah' => 'Jumlah barang melebihi stok yang tersedia.',
                     ]);
-                }
-
-                if ($jumlah > $stokBaru->jumlah) {
-                    $jumlah = $stokBaru->jumlah;
-                    $disesuaikan = true;
                 }
 
                 $stokBaru->decrement('jumlah', $jumlah);
@@ -322,36 +345,41 @@ class MutasiController extends Controller
                 $stokBaru->increment('jumlah', $jumlah);
             }
 
+            // Perbarui data mutasi.
             $mutasi->update([
                 'barang_id' => $validated['barang_id'],
+                'gudang_id' => $gudangId,
+                'sumber' => $validated['sumber'],
                 'tanggal' => $validated['tanggal'],
                 'jam' => $validated['jam'],
                 'area' => $validated['arah'],
                 'jumlah' => $jumlah,
-                'sumber' => $validated['sumber'],
                 'keterangan' => $validated['keterangan'] ?? null,
-
                 'tujuan' => $validated['arah'] === 'keluar'
                     ? $validated['tujuan'] : null,
-
                 'kecamatan' => $validated['arah'] === 'keluar'
                     ? $validated['kecamatan'] : null,
-
                 'perihal' => $validated['arah'] === 'keluar'
                     ? $validated['perihal'] : null,
             ]);
         });
 
-        $redirect = redirect()->route('upt.mutasi.index');
-
-        return $disesuaikan
-            ? $redirect->with('warning', 'Jumlah melebihi stok sumber yang tersedia. Jumlah otomatis disesuaikan dengan stok maksimal.')
-            : $redirect->with('success', 'Mutasi barang berhasil diperbarui.');
+        return redirect()
+            ->route('upt.mutasi.index')
+            ->with('success', 'Data mutasi berhasil diperbarui.');
     }
 
     public function destroy(MutasiBarang $mutasi)
     {
         $mutasi = $this->mutasiMilikSendiri($mutasi);
+
+        if (!in_array($mutasi->area, ['masuk', 'keluar'])) {
+            return back()->with(
+                'error',
+                'Mutasi penyesuaian tidak dapat dihapus melalui halaman ini.'
+            );
+        }
+
         $gudangId = $this->gudangId();
 
         DB::transaction(function () use ($mutasi, $gudangId) {

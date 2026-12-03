@@ -256,10 +256,26 @@
                     }
                 }
 
+                function validasiJumlah() {
+                    const max = Number(inputJumlah.max);
+                    const jumlah = Number(inputJumlah.value);
+
+                    if (
+                        inputJumlah.max !== '' &&
+                        inputJumlah.value !== '' &&
+                        jumlah > max
+                    ) {
+                        inputJumlah.setCustomValidity(
+                            `Stok melebihi jumlah tersedia (${max}).`
+                        );
+                    } else {
+                        inputJumlah.setCustomValidity('');
+                    }
+                }
+
                 function filterBarang() {
                     const sumber = selectSumber.value;
                     const barangTerpilih = selectBarang.value;
-
                     let barangMasihTersedia = false;
 
                     Array.from(selectBarang.options).forEach(function (option, index) {
@@ -269,9 +285,6 @@
                         }
 
                         const stokMap = ambilStokMap(option);
-
-                        // Jika sumber belum dipilih, tampilkan semua barang.
-                        // Jika sudah dipilih, tampilkan hanya barang yang stoknya ada.
                         const tersedia = !sumber || Number(stokMap[sumber] || 0) > 0;
 
                         option.hidden = !tersedia;
@@ -281,7 +294,6 @@
                         }
                     });
 
-                    // Kosongkan pilihan jika barang tidak tersedia pada sumber terpilih.
                     if (barangTerpilih && !barangMasihTersedia) {
                         selectBarang.value = '';
                     }
@@ -295,6 +307,7 @@
 
                     if (!option || !option.value || !sumber) {
                         inputJumlah.removeAttribute('max');
+                        inputJumlah.setCustomValidity('');
 
                         hint.textContent = sumber
                             ? 'Pilih barang terlebih dahulu.'
@@ -313,31 +326,17 @@
                     hint.textContent = `Stok ${sumber} tersedia: ${stok} ${satuan}`;
                     hint.classList.remove('hidden');
 
-                    if (
-                        inputJumlah.value !== '' &&
-                        Number(inputJumlah.value) > stok
-                    ) {
-                        inputJumlah.value = stok > 0 ? stok : '';
-                    }
+                    validasiJumlah();
                 }
 
                 selectSumber.addEventListener('change', filterBarang);
                 selectBarang.addEventListener('change', terapkanBatas);
-
-                inputJumlah.addEventListener('input', function () {
-                    const max = Number(inputJumlah.max);
-
-                    if (
-                        inputJumlah.max !== '' &&
-                        inputJumlah.value !== '' &&
-                        Number(inputJumlah.value) > max
-                    ) {
-                        inputJumlah.value = max > 0 ? max : '';
-                    }
-                });
+                inputJumlah.addEventListener('input', validasiJumlah);
+                inputJumlah.addEventListener('change', validasiJumlah);
 
                 filterBarang();
             });
+
         </script>
     @endif
 @endsection

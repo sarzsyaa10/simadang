@@ -26,20 +26,20 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
             </button>
-            <div x-show="openStok" x-collapse x-cloak class="space-y-1 mt-1">
+            <div x-show="openStok" x-collapse x-cloak class="pl-4 space-y-1 mt-1">
                 <a href="{{ route('admin.stok.index', ['kategori' => 'logistik_non_permakanan']) }}"
                    @click="sidebarOpen = false"
-                   class="block pl-9 pr-3 py-2 rounded {{ request()->routeIs('admin.stok.index') && (request('kategori', 'logistik_non_permakanan') === 'logistik_non_permakanan') ? 'bg-orange-500 font-semibold' : 'hover:bg-white/10' }}">
+                   class="block px-3 py-1.5 rounded {{ request()->routeIs('admin.stok.index') && (request('kategori', 'logistik_non_permakanan') === 'logistik_non_permakanan') ? 'bg-orange-400 font-semibold' : 'hover:bg-white/10' }}">
                     Logistik Non Permakanan
                 </a>
                 <a href="{{ route('admin.stok.index', ['kategori' => 'peralatan']) }}"
                    @click="sidebarOpen = false"
-                   class="block pl-9 pr-3 py-2 rounded {{ request('kategori') === 'peralatan' ? 'bg-orange-500 font-semibold' : 'hover:bg-white/10' }}">
+                   class="block px-3 py-1.5 rounded {{ request('kategori') === 'peralatan' ? 'bg-orange-400 font-semibold' : 'hover:bg-white/10' }}">
                     Peralatan
                 </a>
                 <a href="{{ route('admin.laporan') }}"
                    @click="sidebarOpen = false"
-                   class="block pl-9 pr-3 py-2 rounded {{ request()->routeIs('admin.laporan') ? 'bg-orange-500 font-semibold' : 'hover:bg-white/10' }}">
+                   class="block px-3 py-1.5 rounded {{ request()->routeIs('admin.laporan') ? 'bg-orange-400 font-semibold' : 'hover:bg-white/10' }}">
                     Laporan
                 </a>
             </div>
@@ -62,15 +62,15 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                 </svg>
             </button>
-            <div x-show="openDistribusi" x-collapse x-cloak class="space-y-1 mt-1">
+            <div x-show="openDistribusi" x-collapse x-cloak class="pl-4 space-y-1 mt-1">
                 <a href="{{ route('admin.distribusi') }}"
                 @click="sidebarOpen = false"
-                class="block pl-9 pr-3 py-2 rounded {{ request()->routeIs('admin.distribusi') ? 'bg-orange-500 font-semibold' : 'hover:bg-white/10' }}">
+                class="block px-3 py-1.5 rounded {{ request()->routeIs('admin.distribusi') ? 'bg-orange-400 font-semibold' : 'hover:bg-white/10' }}">
                     Distribusi
                 </a>
                 <a href="{{ route('admin.distribusi.pelaporan') }}"
                 @click="sidebarOpen = false"
-                class="block pl-9 pr-3 py-2 rounded {{ request()->routeIs('admin.distribusi.pelaporan') ? 'bg-orange-500 font-semibold' : 'hover:bg-white/10' }}">
+                class="block px-3 py-1.5 rounded {{ request()->routeIs('admin.distribusi.pelaporan') ? 'bg-orange-400 font-semibold' : 'hover:bg-white/10' }}">
                     Pelaporan Distribusi
                 </a>
             </div>

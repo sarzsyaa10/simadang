@@ -7,7 +7,7 @@
 @section('content')
 
     <div class="flex items-center gap-2 mb-5">
-        <a href="{{ route('upt.stok.index') }}"
+        <a href="{{ route('upt.stok.index', ['kategori' => 'peralatan']) }}"
         class="text-[#0f1f3d] hover:text-blue-700 transition translate-y-1">
             <iconify-icon icon="mdi:arrow-left" width="28" height="28"></iconify-icon>
         </a>

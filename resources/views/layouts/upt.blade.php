@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'SIMADANG - UPT')</title>
+    <title>@yield('title', 'SIAP MADANG - UPT')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
    <script src="https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js"></script>
     <style>[x-cloak] { display: none !important; }</style>
@@ -11,7 +11,7 @@
 <body class="bg-gray-100" x-data="{ sidebarOpen: false }">
 
 <div class="flex flex-col min-h-screen">
-    <x-navbar :title="$pageTitle ?? 'SIMADANG'" />
+    <x-navbar :title="$pageTitle ?? 'SIAP MADANG'" />
 
     <div class="flex flex-1 relative">
         <x-sidebar-upt />

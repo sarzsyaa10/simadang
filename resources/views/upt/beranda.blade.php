@@ -2,54 +2,56 @@
 
 @section('content')
 
+    
     {{-- Banner selamat datang --}}
-    <div class="bg-white rounded-lg shadow p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+    <div class="bg-white rounded-xl shadow p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
         <div>
-            <h1 class="text-xl md:text-2xl font-extrabold text-[#0f1f3d]">
-                Selamat Datang di Portal Logistik <span class="text-orange-500">SIMADANG</span>
+            <h1 class="text-2xl font-bold text-blue-900">
+                Selamat Datang di Portal UPT Logistik <span class="text-orange-500">SIAP MADANG</span>
             </h1>
-            <p class="text-sm text-gray-500 mt-1">
+            <p class="text-gray-500 text-sm mt-1 max-w-xl">
                 Kelola persediaan, permohonan bantuan, dan distribusi logistik dalam satu sistem.
             </p>
         </div>
 
         <a href="{{ route('upt.permohonan.create') }}"
-           class="inline-flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-5 py-3 rounded whitespace-nowrap transition">
-            <x-icon name="plus" class="w-4 h-4" /> Ajukan Permohonan
+        class="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-5 py-3 rounded-lg whitespace-nowrap">
+            <x-icon name="plus" class="w-4 h-4" />
+            Ajukan Permohonan
         </a>
     </div>
 
     {{-- Kartu ringkasan --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-lg shadow p-5">
-            <p class="text-sm text-gray-500">Stok Gudang</p>
-            <p class="text-3xl font-extrabold text-[#0f1f3d] mt-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+        <div class="bg-white rounded-xl shadow p-5">
+            <p class="text-sm font-semibold text-gray-700 mb-2">Stok Gudang</p>
+            <p class="text-2xl font-bold text-gray-900">
                 {{ number_format($stokGudang, 0, ',', '.') }}
-                <span class="text-base font-normal text-gray-500">Item</span>
+                <span class="text-sm font-normal text-gray-500">Item</span>
             </p>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-5">
-            <p class="text-sm text-gray-500 leading-snug">Menunggu<br>Laporan</p>
-            <p class="text-3xl font-extrabold text-[#0f1f3d] mt-3">
+        <div class="bg-white rounded-xl shadow p-5">
+            <p class="text-sm font-semibold text-gray-700 mb-2">Menunggu Laporan</p>
+            <p class="text-2xl font-bold text-gray-900">
                 {{ $menungguLaporan }}
-                <span class="text-base font-normal text-gray-500">Perlu Diverifikasi</span>
+                <span class="text-sm font-normal text-gray-500">Perlu Dilaporkan</span>
             </p>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-5">
-            <p class="text-sm text-gray-500">Laporan Diterima</p>
-            <p class="text-3xl font-extrabold text-[#0f1f3d] mt-3">
+        <div class="bg-white rounded-xl shadow p-5">
+            <p class="text-sm font-semibold text-gray-700 mb-2">Laporan Diterima</p>
+            <p class="text-2xl font-bold text-gray-900">
                 {{ $laporanDiterima }}
-                <span class="text-base font-normal text-gray-500">Distribusi</span>
+                <span class="text-sm font-normal text-gray-500">Distribusi</span>
             </p>
         </div>
 
-        <div class="bg-white rounded-lg shadow p-5">
-            <p class="text-sm text-gray-500">Permohonan Pending</p>
-            <p class="text-3xl font-extrabold text-[#0f1f3d] mt-3">
+        <div class="bg-white rounded-xl shadow p-5">
+            <p class="text-sm font-semibold text-gray-700 mb-2">Permohonan Pending</p>
+            <p class="text-2xl font-bold text-gray-900">
                 {{ $permohonanPending }}
-                <span class="text-base font-normal text-gray-500">Item Menipis</span>
+                <span class="text-sm font-normal text-gray-500">Item Menipis</span>
             </p>
         </div>
     </div>
@@ -103,7 +105,7 @@
             <div class="divide-y divide-gray-100">
                 @forelse ($permohonanTerakhir as $p)
                     @php
-                        $namaBarang = $p->permohonanBantuanDetail->pluck('barang.nama_barang')->filter()->implode(', ');
+                        $namaBarang = $p->permohonanBantuanDetail->map(fn ($d) => $d->nama_tampil)->filter(fn ($n) => $n !== '-')->implode(', ');
 
                         $badge = match ($p->status) {
                             'disetujui' => 'bg-green-100 text-green-700',
@@ -144,3 +146,4 @@
         </div>
     </div>
 @endsection
+ 

@@ -64,7 +64,7 @@
                 <tbody class="divide-y divide-gray-100">
                     @foreach($permohonan->permohonanBantuanDetail as $d)
                         <tr class="align-top hover:bg-gray-50">
-                            <td class="px-4 py-3 text-gray-700">{{ $d->barang->nama_barang ?? '-' }}</td>
+                            <td class="px-4 py-3 text-gray-700">{{ $d->nama_tampil }}</td>
                             <td class="px-4 py-3 text-gray-700">{{ $d->jumlah }}</td>
                             <td class="px-4 py-3 text-gray-700">{{ $d->barang->satuan ?? '-' }}</td>
                             <td class="px-4 py-3">

@@ -1,63 +1,69 @@
 @extends('layouts.upt')
 
 @section('content')
-<a href="{{ route('upt.permohonan.index') }}" class="inline-flex items-center gap-1.5 text-[#0f1f3d] font-bold mb-4">
-    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="m15 18-6-6 6-6" />
-    </svg>
-    Permohonan Bantuan
-</a>
 
-<div class="bg-white rounded shadow overflow-hidden" x-data="permohonanForm()">
-    <div class="bg-[#0f1f3d] text-white px-5 py-3 font-semibold">
-        Tambah Data Permohonan Bantuan
+<div class="flex items-center gap-2 mb-5">
+    <a href="{{ route('upt.permohonan.index') }}"
+       class="text-[#0f1f3d] hover:text-blue-700 transition translate-y-1">
+        <iconify-icon icon="mdi:arrow-left" width="28" height="28"></iconify-icon>
+    </a>
+
+    <h1 class="text-2xl md:text-3xl font-bold text-[#0f1f3d]">
+        Permohonan Bantuan
+    </h1>
+</div>
+
+<div class="bg-white rounded-lg shadow w-full max-w-none overflow-hidden" x-data="permohonanForm()">
+    <div class="bg-[#0f1f3d] text-white px-6 py-3.5">
+        <h2 class="font-semibold">Tambah Data Permohonan Bantuan</h2>
     </div>
 
-    <form method="POST" action="{{ route('upt.permohonan.store') }}" class="p-6">
+    <div class="p-5">
+        <form method="POST" action="{{ route('upt.permohonan.store') }}" class="space-y-4">
         @csrf
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
             <div>
-                <label class="block text-sm font-medium mb-1">Tanggal:</label>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Tanggal:</label>
                 <input type="date" name="tanggal" value="{{ old('tanggal', now()->format('Y-m-d')) }}"
-                       class="w-full border rounded px-3 py-2 text-sm" required>
+                       class="w-full border border-gray-300 rounded px-3 py-2 text-sm" required>
             </div>
             <div>
-                <label class="block text-sm font-medium mb-1">Jam:</label>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Jam:</label>
                 <input type="time" name="jam" value="{{ old('jam', now()->format('H:i')) }}"
-                       class="w-full border rounded px-3 py-2 text-sm" required>
+                       class="w-full border border-gray-300 rounded px-3 py-2 text-sm" required>
             </div>
         </div>
 
         <div class="mb-4">
-            <label class="block text-sm font-medium mb-1">Nama Pemohon:</label>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Pemohon:</label>
             <input type="text" name="nama_pemohon" value="{{ old('nama_pemohon') }}"
-                   class="w-full border rounded px-3 py-2 text-sm" required>
+                   class="w-full border border-gray-300 rounded px-3 py-2 text-sm" required>
         </div>
 
         <div class="mb-4">
-            <label class="block text-sm font-medium mb-1">Jabatan:</label>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Jabatan:</label>
             <input type="text" name="jabatan" value="{{ old('jabatan') }}"
-                   class="w-full border rounded px-3 py-2 text-sm">
+                   class="w-full border border-gray-300 rounded px-3 py-2 text-sm">
         </div>
 
         <div class="mb-6">
-            <label class="block text-sm font-medium mb-1">Alamat:</label>
-            <textarea name="alamat" rows="2" class="w-full border rounded px-3 py-2 text-sm">{{ old('alamat') }}</textarea>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Alamat:</label>
+            <textarea name="alamat" rows="2" class="w-full border border-gray-300 rounded px-3 py-2 text-sm">{{ old('alamat') }}</textarea>
         </div>
 
         <div class="mb-4">
             <table class="w-full text-sm">
-                <thead class="bg-[#0f1f3d] text-white text-left">
+                <thead class="bg-[#0f1f3d] text-white text-left font-normal"> 
                     <tr>
-                        <th class="p-2">Nama Barang</th>
-                        <th class="p-2">Jumlah Barang</th>
-                        <th class="p-2">Aksi</th>
+                        <th class="p-2 font-semibold">Nama Barang</th>
+                        <th class="p-2 font-semibold">Jumlah Barang</th>
+                        <th class="p-2 font-semibold">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     <template x-for="(row, index) in rows" :key="index">
-                        <tr class="border-b">
+                        <tr class="border-b border-gray-300">
                             <td class="p-2 relative">
                                 <div class="relative">
                                     <input type="text"
@@ -67,7 +73,7 @@
                                         @click.outside="row.open = false"
                                         placeholder="Pilih Barang"
                                         autocomplete="off"
-                                        class="w-full border rounded px-2 py-1.5 pr-8 text-sm">
+                                        class="w-full border border-gray-300 rounded px-3 py-2 text-sm">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                                     </svg>
@@ -91,7 +97,7 @@
                             </td>
                             <td class="p-2">
                                 <input type="number" :name="'barang[' + index + '][jumlah]'" x-model="row.jumlah"
-                                       min="1" placeholder="Jumlah" class="w-full border rounded px-2 py-1.5 text-sm" required>
+                                       min="1" placeholder="Jumlah" class="w-full border border-gray-300 rounded px-3 py-2 text-sm" required>
                             </td>
                             <td class="p-2">
                                 <button type="button" @click="removeRow(index)" class="text-red-500 hover:text-red-700">
@@ -107,16 +113,22 @@
         </div>
 
         <button type="button" @click="addRow()"
-                class="bg-[#0f1f3d] text-white text-sm px-4 py-2 rounded mb-6">
+                class="px-4 py-2.5 rounded bg-[#0f1f3d] hover:bg-[#16305c] text-white text-sm font-semibold transition mb-2">
             + Tambah Barang
         </button>
 
-        <div class="flex gap-3">
+        <div class="flex justify-end gap-3 pt-2">
             <a href="{{ route('upt.permohonan.index') }}"
-               class="flex-1 text-center bg-red-500 hover:bg-red-600 text-white py-2 rounded text-sm">Batal</a>
-            <button type="submit" class="flex-1 bg-[#0f1f3d] hover:bg-[#16305e] text-white py-2 rounded text-sm">Simpan</button>
-        </div>
-    </form>
+            class="px-5 py-2.5 rounded bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition">
+                Batal
+            </a>
+
+            <button type="submit"
+                    class="px-5 py-2.5 rounded bg-[#0f1f3d] hover:bg-[#16305c] text-white text-sm font-semibold transition">
+                Simpan
+            </button>     
+        </form>
+    </div>
 </div>
 
 @php

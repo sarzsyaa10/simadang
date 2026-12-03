@@ -7,7 +7,7 @@
         </button>
 
         <img src="{{ asset('images/asset/bpbd.png') }}" alt="Logo BPBD" class="w-8 h-8 rounded-full">
-        <span class="font-bold text-blue-900 text-lg">SIMADANG</span>
+        <span class="font-bold text-blue-900 text-lg">SIAP MADANG</span>
     </div>
 
     <div class="relative" x-data="{ openProfile: false }" @click.outside="openProfile = false">

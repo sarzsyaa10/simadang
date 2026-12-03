@@ -597,7 +597,7 @@ class LaporanStokExcelExporter
 
         $sheet->setCellValue(
             "A{$row}",
-            'Dicetak otomatis oleh SIMADANG pada ' . $data['tanggalCetak'] . '.'
+            'Dicetak otomatis oleh SIAP MADANG pada ' . $data['tanggalCetak'] . '.'
         );
 
         $sheet->getStyle("A{$row}")

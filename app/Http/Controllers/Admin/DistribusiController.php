@@ -99,8 +99,11 @@ class DistribusiController extends Controller
                 ->find($request->get('permohonan_bantuan_id'));
 
             if ($permohonan) {
+                // Barang yang belum ada di master (barang_id null) belum punya
+                // stok, jadi tidak bisa ikut di-prefill ke surat distribusi.
                 $prefillItems = $permohonan->permohonanBantuanDetail
                     ->where('status', 'disetujui')
+                    ->filter(fn ($d) => $d->barang_id)
                     ->map(fn ($d) => [
                         'barang_id' => $d->barang_id,
                         'nama_barang' => $d->barang->nama_barang ?? '-',

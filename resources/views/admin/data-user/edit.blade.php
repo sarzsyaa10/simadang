@@ -77,7 +77,7 @@
     <div class="flex gap-3">
         <a href="{{ route('admin.data-user.index') }}"
            class="flex-1 text-center bg-red-500 hover:bg-red-600 text-white py-2 rounded text-sm">Batal</a>
-        <button type="submit" class="flex-1 bg-[#0f1f3d] hover:bg-[#16305e] text-white py-2 rounded text-sm">Update</button>
+        <button type="submit" class="flex-1 bg-[#0f1f3d] hover:bg-[#16305e] text-white py-2 rounded text-sm">Ubah</button>
     </div>
 </form>
 @endsection

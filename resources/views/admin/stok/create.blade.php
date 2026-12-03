@@ -24,7 +24,18 @@
 
         <div class="p-5">
         <form method="POST" action="{{ route('admin.stok.store') }}" enctype="multipart/form-data" class="space-y-4"
-              x-data="{ preview: null }">
+                x-data="{
+                    preview: null,
+                    validasiSatuan(event) {
+                        const satuan = this.$el.querySelector('[name=satuan]').value;
+
+                        if (!satuan) {
+                            event.preventDefault();
+                            alert('Silakan pilih satuan barang terlebih dahulu.');
+                        }
+                    }
+                }"
+                @submit="validasiSatuan($event)">
             @csrf
             <input type="hidden" name="kategori" value="{{ $kategori }}">
 
@@ -101,47 +112,49 @@
                 @enderror
             </div>
 
-            <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Stok</label>
-                <input type="number" name="stok" min="0" value="{{ old('stok') }}" placeholder="Stok" required
-                       class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">
-                @error('stok') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
-            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Stok</label>
+                    <input type="number" name="stok" min="0" value="{{ old('stok') }}" placeholder="Jumlah Angka Stok" required
+                        class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">
+                    @error('stok') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+                </div>
 
-            <div x-data="{ satuan: '{{ old('satuan') }}' }">
-                <label class="block text-sm font-semibold text-gray-700 mb-1">Satuan</label>
+                <div x-data="{ satuan: '{{ old('satuan') }}' }">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Satuan</label>
 
-                <select x-model="satuan"
-                        class="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-200">
-                    <option value="">Pilih Satuan</option>
-                    <option value="Buah">Buah</option>
-                    <option value="Lembar">Lembar</option>
-                    <option value="Batang">Batang</option>
-                    <option value="Dus">Dus</option>
-                    <option value="Paket">Paket</option>
-                    <option value="Set">Set</option>
-                    <option value="Unit">Unit</option>
-                    <option value="lainnya">Lainnya</option>
-                </select>
+                    <select x-model="satuan" required
+                            class="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-200">
+                        <option value="">Pilih Satuan</option>
+                        <option value="Buah">Buah</option>
+                        <option value="Lembar">Lembar</option>
+                        <option value="Batang">Batang</option>
+                        <option value="Dus">Dus</option>
+                        <option value="Paket">Paket</option>
+                        <option value="Set">Set</option>
+                        <option value="Unit">Unit</option>
+                        <option value="lainnya">Lainnya</option>
+                    </select>
 
-                <input
-                    x-show="satuan === 'lainnya'"
-                    type="text"
-                    name="satuan_custom"
-                    value="{{ old('satuan_custom') }}"
-                    placeholder="Masukkan satuan..."
-                    class="w-full border border-gray-300 rounded px-3 py-2 text-sm mt-2 focus:outline-none focus:ring-2 focus:ring-blue-200"
-                >
+                    <input
+                        x-show="satuan === 'lainnya'"
+                        type="text"
+                        name="satuan_custom"
+                        value="{{ old('satuan_custom') }}"
+                        placeholder="Masukkan satuan..."
+                        class="w-full border border-gray-300 rounded px-3 py-2 text-sm mt-2 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                    >
 
-                <input type="hidden" name="satuan" :value="satuan">
+                    <input type="hidden" name="satuan" :value="satuan">
 
-                @error('satuan')
-                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                @enderror
+                    @error('satuan')
+                        <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                    @enderror
 
-                @error('satuan_custom')
-                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                @enderror
+                    @error('satuan_custom')
+                        <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
             </div>
 
             <div>
@@ -158,7 +171,7 @@
 
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-1">Deskripsi</label>
-                <textarea name="deskripsi" rows="3" placeholder="Deskripsi"
+                <textarea name="deskripsi" rows="3" placeholder="Isi Deskripsi"
                           class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">{{ old('deskripsi') }}</textarea>
             </div>
 
