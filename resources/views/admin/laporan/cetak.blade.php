@@ -102,7 +102,7 @@
 @foreach ($laporanPerSumber as $sumber => $laporan)
 
     @php
-        $barangList = $dataBarang = $barangList ?? collect();
+        $barangList = $dataBarang = $laporan['barangList'] ?? collect();
 
         $saldoAwal = $laporan['saldoAwal'];
         $penambahan = $laporan['penambahan'];

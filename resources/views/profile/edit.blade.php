@@ -3,17 +3,25 @@
 @php($pageTitle = 'Profil')
 
 @section('content')
-<a href="{{ route('profile') }}" class="inline-flex items-center gap-1.5 text-blue-900 font-bold mb-4">
-    <iconify-icon icon="mdi:arrow-left" width="18" height="18"></iconify-icon>
-    Edit Identitas dan Edit Password
-</a>
+<div class="flex items-center gap-2 mb-5">
+    <a href="{{ route('profile') }}"
+       class="text-[#0f1f3d] hover:text-blue-700 transition translate-y-1">
+        <iconify-icon icon="mdi:arrow-left" width="28" height="28"></iconify-icon>
+    </a>
+
+    <h1 class="text-2xl md:text-3xl font-bold text-[#0f1f3d]">
+        Edit Profil
+    </h1>
+</div>
 
 <form method="POST" action="{{ route('profile.update') }}">
     @csrf
     @method('PUT')
 
-    <div class="bg-white rounded shadow overflow-hidden mb-5">
-        <div class="bg-[#0f1f3d] text-white text-sm font-semibold px-5 py-3">Edit Identitas</div>
+    <div class="bg-white rounded-lg shadow p-6 overflow-hidden">
+        <div class="bg-[#0f1f3d] text-white px-6 py-3.5 -mx-6 -mt-6 mb-6 rounded-t-lg">
+            <h2 class="font-semibold">Edit Identitas dan Password</h2>
+        </div>
 
         <div class="p-6">
             <div class="grid sm:grid-cols-2 gap-4 mb-4">

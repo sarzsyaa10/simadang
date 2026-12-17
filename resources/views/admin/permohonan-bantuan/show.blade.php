@@ -3,13 +3,16 @@
 <?php $pageTitle = 'Verifikasi Permohonan Bantuan'; ?>
 
 @section('content')
-<!-- Tombol Kembali Atas -->
-<a href="{{ route('admin.permohonan') }}" class="inline-flex items-center gap-1.5 text-[#0f1f3d] font-bold mb-4">
-    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="m15 18-6-6 6-6" />
-    </svg>
-    Permohonan Bantuan
-</a>
+<div class="flex items-center gap-2 mb-5">
+    <a href="{{ route('admin.permohonan') }}"
+       class="text-[#0f1f3d] hover:text-blue-700 transition translate-y-1">
+        <iconify-icon icon="mdi:arrow-left" width="28" height="28"></iconify-icon>
+    </a>
+
+    <h1 class="text-2xl md:text-3xl font-bold text-[#0f1f3d]">
+        Verifikasi Permohonan Bantuan
+    </h1>
+</div>
 
 <div class="bg-white rounded-lg shadow overflow-hidden">
     <div class="bg-[#0f1f3d] text-white px-5 py-3 font-semibold flex justify-between items-center">
@@ -82,9 +85,13 @@
                                     $totalStok = $stokRows->sum('jumlah');
                                 @endphp
                                 @if ($totalStok > 0)
-                                    <div class="text-xs text-gray-600 space-y-0.5">
+                                    <div class="text-xs text-gray-600 space-y-1">
                                         @foreach ($stokRows as $s)
-                                            <div>{{ $s->gudang->nama_gudang ?? '-' }}: <span class="font-semibold">{{ $s->jumlah }}</span></div>
+                                            <div>
+                                                <span class="font-medium">{{ $s->gudang->nama_gudang ?? '-' }}</span>
+                                                <span class="font-medium">({{ strtoupper($s->sumber) }})</span>:
+                                                <span class="font-semibold">{{ $s->jumlah }}</span>
+                                            </div>
                                         @endforeach
                                     </div>
                                 @else
@@ -114,10 +121,9 @@
                             <td class="p-2">
                                 @if ($detail->status === 'pending')
                                     @if (($detail->barang->stokBarang ?? collect())->sum('jumlah') === 0)
-                                        <p class="text-xs text-red-600 font-medium mb-1.5">⚠️ Stok kosong di Gudang Induk & Radjiman</p>
+                                        <p class="text-xs text-red-600 font-medium mb-1.5">Stok kosong di Gudang Induk & Radjiman</p>
                                     @endif
                                     <div class="flex flex-col gap-2">
-                                        <!-- Form khusus Penolakan (menyimpan alasan) -->
                                         <form method="POST" action="{{ route('admin.permohonan.item.tolak', $detail->id) }}" id="form-tolak-{{ $detail->id }}">
                                             @csrf
                                             @method('PATCH')
@@ -125,7 +131,6 @@
                                                    class="w-full border rounded px-2 py-1.5 text-xs">
                                         </form>
 
-                                        <!-- Baris Tombol Setuju & Tolak Bersampingan -->
                                         <div class="flex items-center gap-2">
                                             <form method="POST" action="{{ route('admin.permohonan.item.setuju', $detail->id) }}" class="flex-1">
                                                 @csrf
@@ -154,7 +159,6 @@
             </table>
         </div>
 
-        <!-- Tombol Batal / Kembali Bawah -->
         <a href="{{ route('admin.permohonan') }}"
            class="inline-block bg-gray-200 hover:bg-gray-300 text-gray-700 text-sm font-medium px-4 py-2 rounded transition">
             Kembali

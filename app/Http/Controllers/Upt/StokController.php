@@ -366,7 +366,9 @@ class StokController extends Controller
                 'required',
                 'string',
                 'max:150',
-                Rule::unique('barang', 'nama_barang')->ignore($stok->id),
+                Rule::unique('barang', 'nama_barang')
+                    ->ignore($stok->id)
+                    ->whereNull('deleted_at'),
             ],
             'sumber'      => 'required|in:BNPB,APBD',
             'satuan'      => 'required|string|max:50',
@@ -513,21 +515,19 @@ class StokController extends Controller
         $stokBarang = $this->stokMilikSendiri($stok, $sumber);
 
         $kategori = $stok->kategori;
-        $fotoPath = $stok->foto;
 
-        DB::transaction(function () use ($stokBarang) {
+        DB::transaction(function () use ($stokBarang, $stok) {
+            // Catat sebagai mutasi keluar agar riwayat tetap seimbang.
+            MutasiBarang::catatPenghapusanStok($stokBarang);
+
             $stokBarang->delete();
-        });
 
-        // Master barang hanya dihapus jika sudah tidak memiliki stok
-        // di gudang mana pun.
-        if ($stok->stokBarang()->doesntExist()) {
-            if ($fotoPath) {
-                Storage::disk('public')->delete($fotoPath);
+            // Master ditandai dihapus (soft delete) hanya bila sudah
+            // tidak ada stok di gudang mana pun. Riwayat tetap tersimpan.
+            if ($stok->stokBarang()->doesntExist()) {
+                $stok->delete();
             }
-
-            $stok->delete();
-        }
+        });
 
         return redirect()
             ->route('upt.stok.index', ['kategori' => $kategori])

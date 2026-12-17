@@ -36,8 +36,9 @@ class DistribusiController extends Controller
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('nomor_surat', 'like', "%{$search}%")
-                  ->orWhere('tujuan', 'like', "%{$search}%")
-                  ->orWhere('petugas', 'like', "%{$search}%");
+                ->orWhere('tujuan', 'like', "%{$search}%")
+                ->orWhere('kendaraan', 'like', "%{$search}%")
+                ->orWhere('petugas', 'like', "%{$search}%");
             });
         }
 

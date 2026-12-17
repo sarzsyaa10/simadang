@@ -64,6 +64,28 @@
                 ]]
         ) }},
 
+        itemErrors: [],
+
+        validateItems(event) {
+            this.itemErrors = this.items.map(item => {
+
+                return {
+                    gudang_id: item.gudang_id ? '' : 'Gudang wajib dipilih.',
+                    sumber: item.sumber ? '' : 'Sumber wajib dipilih.',
+                    barang_id: item.barang_id ? '' : 'Nama barang wajib dipilih.',
+                    jumlah: this.validasiJumlah(item)
+                };
+            });
+
+            const adaError = this.itemErrors.some(error =>
+                Object.values(error).some(pesan => pesan !== '')
+            );
+
+            if (adaError) {
+                event.preventDefault();
+            }
+        },
+
         addItem() {
             this.items.push({
                 barang_id: '',
@@ -110,6 +132,37 @@
             }
 
             return tersedia !== null ? tersedia : null;
+        },
+
+        validasiJumlah(item) {
+            const max = this.maxJumlah(item);
+
+            if (!item.jumlah) {
+                return 'Jumlah barang wajib diisi.';
+            }
+
+            if (Number(item.jumlah) < 1) {
+                return 'Jumlah minimal 1.';
+            }
+
+            if (max !== null && Number(item.jumlah) > Number(max)) {
+                return 'Jumlah melebihi stok tersedia.';
+            }
+
+            return '';
+        },
+
+        validasiJumlahInput(index, item) {
+            if (!this.itemErrors[index]) {
+                this.itemErrors[index] = {
+                    gudang_id: '',
+                    sumber: '',
+                    barang_id: '',
+                    jumlah: ''
+                };
+            }
+
+            this.itemErrors[index].jumlah = this.validasiJumlah(item);
         }
      }">
 
@@ -117,7 +170,9 @@
         <h2 class="font-semibold">Tambah Data Surat Distribusi Barang</h2>
     </div>
 
-    <form method="POST" action="{{ route('admin.distribusi.store') }}">
+    <form method="POST"
+      action="{{ route('admin.distribusi.store') }}"
+      @submit="validateItems($event)">
         @csrf
 
         @if ($permohonan)
@@ -169,7 +224,7 @@
                 <input type="text" name="kendaraan"
                        value="{{ old('kendaraan') }}"
                        placeholder="Kendaraan"
-                       class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm">
+                       class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm" required>
             </div>
 
             {{-- PETUGAS --}}
@@ -180,7 +235,7 @@
                 <input type="text" name="petugas"
                        value="{{ old('petugas') }}"
                        placeholder="Petugas"
-                       class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm">
+                       class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm" required>
             </div>
 
             {{-- TINGKAT POSKO --}}
@@ -191,7 +246,7 @@
                 <input type="text" name="tingkat_posko"
                        value="{{ old('tingkat_posko') }}"
                        placeholder="Contoh: Kecamatan, Kelurahan"
-                       class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm">
+                       class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm" required>
             </div>
 
             {{-- NAMA POSKO --}}
@@ -204,7 +259,7 @@
                        id="nama_posko"
                        value="{{ old('nama_posko') }}"
                        placeholder="Contoh: Posko Desa Wanareja"
-                       class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm">
+                       class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm" required>
             </div>
 
             {{-- TUJUAN --}}
@@ -216,7 +271,7 @@
                           id="tujuan"
                           rows="2"
                           placeholder="Nama desa atau alamat tujuan distribusi"
-                          class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm">{{ old('tujuan', $permohonan->alamat ?? '') }}</textarea>
+                          class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm" required>{{ old('tujuan', $permohonan->alamat ?? '') }}</textarea>
             </div>
 
             {{-- JENIS TUJUAN DISTRIBUSI --}}
@@ -337,19 +392,20 @@
                        name="perihal"
                        value="{{ old('perihal') }}"
                        placeholder="Contoh: Penanganan Longsor"
-                       class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm">
+                       class="w-full border border-gray-300 rounded-md px-3 py-2.5 text-sm" required>
             </div>
 
         </div>
 
         {{-- HEADER BARANG --}}
         <div class="bg-[#0f1f3d] text-white px-6 py-3 text-xs font-semibold uppercase tracking-wide">
-            <div class="grid grid-cols-5 gap-6">
-                <span>Nama Barang</span>
+            <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto] gap-4">
                 <span>Gudang</span>
-                <span>Jumlah Barang</span>
                 <span>Sumber</span>
+                <span>Nama Barang</span>
+                <span>Jumlah Barang</span>
                 <span>Keterangan</span>
+                <span></span>
             </div>
         </div>
 
@@ -359,16 +415,68 @@
             <template x-for="(item, index) in items" :key="index">
                 <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto] gap-4 items-start py-4 border-b border-gray-100">
 
+                    {{-- GUDANG ASAL --}}
+                    <div>
+                        <select :name="`items[${index}][gudang_id]`"
+                                x-model="item.gudang_id"
+                                @change="
+                                    if (!item.locked) item.barang_id = '';
+                                    if (itemErrors[index]) {
+                                        itemErrors[index].gudang_id = '';
+                                        itemErrors[index].barang_id = '';
+                                    }
+                                "
+                                :class="itemErrors[index]?.gudang_id ? 'border-red-500' : 'border-gray-300'"
+                                class="w-full border rounded-md px-3 py-2 text-sm">
+
+                            <option value="">Pilih Gudang</option>
+
+                            @foreach ($gudangList as $g)
+                                <option value="{{ $g->id }}">
+                                    {{ $g->nama_gudang }}
+                                </option>
+                            @endforeach
+                        </select>
+
+                        <p x-show="itemErrors[index]?.gudang_id"
+                        x-text="itemErrors[index]?.gudang_id"
+                        class="text-xs text-red-500 mt-1"></p>
+                    </div>
+
+                    {{-- SUMBER --}}
+                    <div>
+                        <select :name="`items[${index}][sumber]`"
+                                x-model="item.sumber"
+                                @change="
+                                    if (!item.locked) item.barang_id = '';
+                                    if (itemErrors[index]) {
+                                        itemErrors[index].sumber = '';
+                                        itemErrors[index].barang_id = '';
+                                    }
+                                "
+                                :class="itemErrors[index]?.sumber ? 'border-red-500' : 'border-gray-300'"
+                                class="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+
+                            <option value="">Pilih Sumber</option>
+                            <option value="BNPB">BNPB</option>
+                            <option value="APBD">APBD</option>
+                        </select>
+
+                        <p x-show="itemErrors[index]?.sumber"
+                        x-text="itemErrors[index]?.sumber"
+                        class="text-xs text-red-500 mt-1"></p>
+                    </div>
+
                     {{-- BARANG --}}
                     <div>
                         <template x-if="item.locked">
                             <div>
                                 <input type="hidden"
-                                       :name="`items[${index}][barang_id]`"
-                                       :value="item.barang_id">
+                                    :name="`items[${index}][barang_id]`"
+                                    :value="item.barang_id">
 
                                 <div class="w-full border border-gray-200 bg-gray-50 rounded-md px-3 py-2 text-sm text-gray-700"
-                                     x-text="item.nama_barang"></div>
+                                    x-text="item.nama_barang"></div>
                             </div>
                         </template>
 
@@ -376,57 +484,45 @@
                             <div>
                                 <select :name="`items[${index}][barang_id]`"
                                         x-model="item.barang_id"
-                                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
-                                        required>
+                                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm">
 
                                     <option value="">Pilih Barang</option>
 
                                     <template x-for="b in barangOptions(item.gudang_id, item.sumber)"
-                                              :key="b.barang_id">
+                                            :key="b.barang_id">
                                         <option :value="b.barang_id"
                                                 x-text="`${b.nama_barang} (stok: ${b.jumlah} ${b.satuan})`">
                                         </option>
                                     </template>
                                 </select>
 
-                                <p x-show="item.gudang_id && barangOptions(item.gudang_id, item.sumber).length === 0"
-                                   class="text-xs text-red-500 mt-1">
+                                <p x-show="item.gudang_id && item.sumber && barangOptions(item.gudang_id, item.sumber).length === 0"
+                                class="text-xs text-red-500 mt-1">
                                     Tidak ada stok tersedia di gudang ini.
                                 </p>
                             </div>
                         </template>
+                        <p x-show="itemErrors[index]?.barang_id"
+                        x-text="itemErrors[index]?.barang_id"
+                        class="text-xs text-red-500 mt-1"></p>
                     </div>
-
-                    {{-- GUDANG ASAL --}}
-                    <select :name="`items[${index}][gudang_id]`"
-                            x-model="item.gudang_id"
-                            @change="if (!item.locked) item.barang_id = ''"
-                            class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
-                            required>
-
-                        <option value="">Pilih Gudang</option>
-
-                        @foreach ($gudangList as $g)
-                            <option value="{{ $g->id }}">
-                                {{ $g->nama_gudang }}
-                            </option>
-                        @endforeach
-                    </select>
 
                     {{-- JUMLAH --}}
                     <div>
                         <input type="number"
-                               min="1"
-                               placeholder="Jumlah"
-                               :name="`items[${index}][jumlah]`"
-                               x-model="item.jumlah"
-                               :max="maxJumlah(item)"
-                               class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
-                               required>
+                            placeholder="Jumlah"
+                            :name="`items[${index}][jumlah]`"
+                            x-model="item.jumlah"
+                            @input="validasiJumlahInput(index, item)"
+                            :class="itemErrors[index]?.jumlah ? 'border-red-500' : 'border-gray-300'"
+                            class="w-full border rounded-md px-3 py-2 text-sm">
+
+                        <p x-show="itemErrors[index]?.jumlah"
+                        x-text="itemErrors[index]?.jumlah"
+                        class="text-xs text-red-500 mt-1"></p>
 
                         <p x-show="item.gudang_id && item.barang_id"
-                           class="text-xs text-gray-400 mt-1">
-
+                        class="text-xs text-gray-400 mt-1">
                             Stok tersedia:
                             <span x-text="stokTersedia(item) ?? 0"></span>
 
@@ -439,24 +535,12 @@
                         </p>
                     </div>
 
-                    {{-- SUMBER --}}
-                    <select
-                        :name="`items[${index}][sumber]`"
-                        x-model="item.sumber"
-                        @change="if (!item.locked) item.barang_id = ''"
-                        required
-                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                        <option value="">Pilih Sumber</option>
-                        <option value="BNPB">BNPB</option>
-                        <option value="APBD">APBD</option>
-                    </select>
-
                     {{-- KETERANGAN --}}
                     <input type="text"
-                           placeholder="Keterangan"
-                           :name="`items[${index}][keterangan]`"
-                           x-model="item.keterangan"
-                           class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm">
+                        placeholder="Keterangan"
+                        :name="`items[${index}][keterangan]`"
+                        x-model="item.keterangan"
+                        class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm">
 
                     {{-- HAPUS --}}
                     <button type="button"
@@ -464,8 +548,8 @@
                             class="text-red-500 justify-self-center mt-2">
 
                         <iconify-icon icon="mdi:trash-can-outline"
-                                      width="18"
-                                      height="18">
+                                    width="18"
+                                    height="18">
                         </iconify-icon>
                     </button>
 

@@ -638,17 +638,9 @@ class StokController extends Controller
 
         $stokId = $request->integer('stok_id') ?: null;
 
-        $fotoBarang = null;
         $gudangId = null;
-        $masterDihapus = false;
 
-        DB::transaction(function () use (
-            $stok,
-            $stokId,
-            &$fotoBarang,
-            &$gudangId,
-            &$masterDihapus
-        ) {
+        DB::transaction(function () use ($stok, $stokId, &$gudangId) {
             /*
              * Jika master masih memiliki stok,
              * hapus hanya stok yang dipilih.
@@ -668,6 +660,9 @@ class StokController extends Controller
 
                 $gudangId = $stokBarang->gudang_id;
 
+                // Catat sebagai mutasi keluar agar riwayat tetap seimbang.
+                MutasiBarang::catatPenghapusanStok($stokBarang);
+
                 $stokBarang->delete();
 
                 // Jika stok lainnya masih ada, master dipertahankan.
@@ -677,45 +672,12 @@ class StokController extends Controller
             }
 
             /*
-             * Master tanpa stok:
-             * cek apakah masih digunakan histori.
+             * Sudah tidak ada stok di mana pun:
+             * tandai master sebagai dihapus (soft delete).
+             * Riwayat mutasi dan distribusi tetap tersimpan.
              */
-            $adaHistoriMutasi = MutasiBarang::where(
-                'barang_id',
-                $stok->id
-            )->exists();
-
-            $adaHistoriDistribusi = Schema::hasTable('distribusi_detail')
-                && DB::table('distribusi_detail')
-                    ->where('barang_id', $stok->id)
-                    ->exists();
-
-            $adaHistoriPermohonan = Schema::hasTable('permohonan_bantuan_detail')
-                && DB::table('permohonan_bantuan_detail')
-                    ->where('barang_id', $stok->id)
-                    ->exists();
-
-            /*
-             * Master hanya dihapus jika tidak memiliki
-             * stok maupun histori transaksi.
-             */
-            if (
-                !$adaHistoriMutasi &&
-                !$adaHistoriDistribusi &&
-                !$adaHistoriPermohonan
-            ) {
-                $fotoBarang = $stok->foto;
-
-                $stok->delete();
-
-                $masterDihapus = true;
-            }
+            $stok->delete();
         });
-
-        // Hapus file foto hanya jika master berhasil dihapus.
-        if ($masterDihapus && $fotoBarang) {
-            Storage::disk('public')->delete($fotoBarang);
-        }
 
         return redirect()
             ->route('admin.stok.index', array_filter([

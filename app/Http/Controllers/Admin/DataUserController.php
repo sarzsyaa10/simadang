@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\Gudang;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -13,6 +14,11 @@ class DataUserController extends Controller
     {
         $role   = $request->get('role');
         $search = $request->get('search');
+        $perPage = (int) $request->input('per_page', 10);
+
+        if (!in_array($perPage, [10, 25, 50, 100])) {
+            $perPage = 10;
+        }
 
         $query = User::with('gudang')->latest();
 
@@ -27,9 +33,9 @@ class DataUserController extends Controller
             });
         }
 
-        $userList = $query->paginate(10)->withQueryString();
+        $userList = $query->paginate($perPage)->withQueryString();
 
-        return view('admin.data-user.index', compact('userList', 'role', 'search'));
+        return view('admin.data-user.index', compact('userList', 'role', 'search', 'perPage'));
     }
 
     public function create()
@@ -101,8 +107,7 @@ class DataUserController extends Controller
             return back()->with('error', 'Anda tidak bisa menghapus akun Anda sendiri.');
         }
 
-        // Lepaskan penautan sebagai operator gudang (jika ada) sebelum menghapus
-        \App\Models\Gudang::where('operator_gudang_id', $dataUser->id)
+        Gudang::where('operator_gudang_id', $dataUser->id)
             ->update(['operator_gudang_id' => null]);
 
         $dataUser->delete();

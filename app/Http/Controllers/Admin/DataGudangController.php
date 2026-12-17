@@ -14,15 +14,21 @@ class DataGudangController extends Controller
     {
         $search = $request->get('search');
 
+        $perPage = (int) $request->input('per_page', 10);
+
+        if (!in_array($perPage, [10, 25, 50, 100])) {
+            $perPage = 10;
+        }
+
         $query = Gudang::with('operator')->latest();
 
         if ($search) {
             $query->where('nama_gudang', 'like', "%{$search}%");
         }
 
-        $gudangList = $query->paginate(10)->withQueryString();
+        $gudangList = $query->paginate($perPage)->withQueryString();
 
-        return view('admin.data-gudang.index', compact('gudangList', 'search'));
+        return view('admin.data-gudang.index', compact('gudangList', 'search', 'perPage'));
     }
 
     public function create()
@@ -45,8 +51,6 @@ class DataGudangController extends Controller
             'lokasi'              => $validated['lokasi'] ?? null,
             'operator_gudang_id' => $validated['operator_gudang_id'] ?? null,
         ]);
-
-        $this->syncOperator($gudang, $validated['operator_gudang_id'] ?? null);
 
         return redirect()
             ->route('admin.data-gudang.index')
@@ -73,8 +77,6 @@ class DataGudangController extends Controller
             'lokasi'              => $validated['lokasi'] ?? null,
             'operator_gudang_id' => $validated['operator_gudang_id'] ?? null,
         ]);
-
-        $this->syncOperator($dataGudang, $validated['operator_gudang_id'] ?? null);
 
         return redirect()
             ->route('admin.data-gudang.index')
@@ -104,29 +106,7 @@ class DataGudangController extends Controller
      */
     protected function operatorOptions(?int $currentGudangId = null)
     {
-        return User::where('role', 'upt')
-            ->where(function ($q) use ($currentGudangId) {
-                $q->whereNull('gudang_id');
-                if ($currentGudangId) {
-                    $q->orWhere('gudang_id', $currentGudangId);
-                }
-            })
-            ->orderBy('nama')
-            ->get();
+        return User::orderBy('nama')->get();
     }
 
-    /**
-     * Samakan user.gudang_id dengan gudang yang baru dipilih sebagai operator,
-     * dan lepaskan operator lama kalau diganti.
-     */
-    protected function syncOperator(Gudang $gudang, ?int $newOperatorId): void
-    {
-        User::where('gudang_id', $gudang->id)
-            ->when($newOperatorId, fn ($q) => $q->where('id', '!=', $newOperatorId))
-            ->update(['gudang_id' => null]);
-
-        if ($newOperatorId) {
-            User::whereKey($newOperatorId)->update(['gudang_id' => $gudang->id]);
-        }
-    }
 }

@@ -69,18 +69,19 @@
                 <span>entries</span>
             </form>
 
-            <form method="GET" class="relative w-full sm:w-72">
+            <form method="GET" id="mutasi-search-form" class="relative w-full sm:w-72">
                 <input type="hidden" name="kategori" value="{{ $kategori }}">
                 <input type="hidden" name="gudang_id" value="{{ $gudangId }}">
                 @if (request('per_page'))
                     <input type="hidden" name="per_page" value="{{ request('per_page') }}">
                 @endif
                 <x-icon name="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input type="text" name="q" value="{{ request('q') }}" placeholder="Search"
+                <input type="text" id="mutasi-search" name="q" value="{{ request('q') }}" placeholder="Search"
                        class="w-full border border-gray-300 rounded pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-200">
             </form>
         </div>
 
+        <div id="mutasi-table-container">
         <div class="overflow-x-auto rounded border border-gray-100">
             <table class="w-full text-sm text-left">
                 <thead class="bg-[#0f1f3d] text-white text-xs uppercase tracking-wide">
@@ -132,16 +133,18 @@
                             <td class="px-4 py-2.5">
                                 @if ($item->area === 'masuk')
                                     <span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">Masuk</span>
-                                @else
+                                @elseif ($item->area === 'keluar')
                                     <span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">Keluar</span>
+                                @else
+                                    <span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">Penyesuaian</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-2.5 font-medium text-gray-800">{{ $item->barang->nama_barang ?? '-' }}</td>
+                            <td class="px-4 py-2.5 font-medium text-gray-800">{{ $item->barang->nama_barang ?? '-' }} @if ($item->barang?->trashed())<span class="ml-1 inline-block px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-200 text-gray-600">Dihapus</span>@endif</td>
                             <td class="px-4 py-2.5 text-gray-700">{{ $item->jumlah }}</td>
                             <td class="px-4 py-2.5 text-gray-700">{{ $item->barang->satuan ?? '-' }}</td>
                             <td class="px-4 py-2.5 text-gray-500">{{ $item->keterangan ?? '-' }}</td>
                             <td class="px-4 py-2.5">
-                                <div class="flex justify-end gap-2">
+                                <div class="flex justify-end gap-2 @if ($item->barang?->trashed()) hidden @endif">
                                     <a href="{{ route('admin.mutasi.edit', $item) }}" title="Edit"
                                        class="inline-flex items-center justify-center w-9 h-9 rounded bg-blue-50 text-blue-600 hover:bg-blue-100 transition">
                                         <x-icon name="pencil" class="w-4 h-4" />
@@ -176,4 +179,64 @@
             <x-pagination :paginator="$mutasi" />
         </div>
     </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('mutasi-search-form');
+    const searchInput = document.getElementById('mutasi-search');
+    const tableContainer = document.getElementById('mutasi-table-container');
+
+    if (!form || !searchInput || !tableContainer) return;
+
+    let debounceTimer;
+    let controller;
+
+    async function cariMutasi() {
+        if (controller) controller.abort();
+
+        controller = new AbortController();
+
+        const params = new URLSearchParams(new FormData(form));
+        params.set('page', 1);
+
+        const url = new URL(window.location.href);
+        url.search = params.toString();
+
+        try {
+            const response = await fetch(url, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                signal: controller.signal
+            });
+
+            if (!response.ok) throw new Error('Gagal mengambil data mutasi.');
+
+            const html = await response.text();
+            const parser = new DOMParser();
+            const documentBaru = parser.parseFromString(html, 'text/html');
+            const tabelBaru = documentBaru.getElementById('mutasi-table-container');
+
+            if (tabelBaru) {
+                tableContainer.innerHTML = tabelBaru.innerHTML;
+                window.history.replaceState({}, '', url);
+            }
+        } catch (error) {
+            if (error.name !== 'AbortError') console.error(error);
+        }
+    }
+
+    searchInput.addEventListener('input', function () {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(cariMutasi, 400);
+    });
+
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        clearTimeout(debounceTimer);
+        cariMutasi();
+    });
+});
+</script>
+
 @endsection

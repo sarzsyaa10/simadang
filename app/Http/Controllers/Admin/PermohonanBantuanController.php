@@ -13,19 +13,48 @@ class PermohonanBantuanController extends Controller
     {
         $search = $request->query('search');
 
+        $perPage = (int) $request->query('per_page', 5);
+
+        if (!in_array($perPage, [5, 10, 25, 50, 100])) {
+            $perPage = 5;
+        }
+
+        $allowedSort = [
+            'tanggal',
+            'nama_pemohon',
+            'jabatan',
+            'alamat',
+            'status'
+        ];
+
+        $sort = $request->query('sort', 'tanggal');
+
+        if (!in_array($sort, $allowedSort)) {
+            $sort = 'tanggal';
+        }
+
+        $direction = $request->query('direction', 'desc');
+
+        if (!in_array($direction, ['asc', 'desc'])) {
+            $direction = 'desc';
+        }
+
         $permohonan = PermohonanBantuan::with('permohonanBantuanDetail.barang')
             ->withCount('suratDistribusi')
             ->when($search, function ($query, $search) {
-                $query->where('nama_pemohon', 'like', "%{$search}%")
-                    ->orWhere('jabatan', 'like', "%{$search}%")
-                    ->orWhere('alamat', 'like', "%{$search}%");
+                $query->where(function ($q) use ($search) {
+                    $q->where('nama_pemohon', 'like', "%{$search}%");
+                });
             })
-            ->latest('tanggal')
-            ->latest('jam')
-            ->paginate(10)
+            ->orderBy($sort, $direction)
+            ->orderBy('jam', $direction)
+            ->paginate($perPage)
             ->withQueryString();
 
-        return view('admin.permohonan-bantuan.index', compact('permohonan', 'search'));
+        return view('admin.permohonan-bantuan.index', compact(
+            'permohonan',
+            'search'
+        ));
     }
 
     public function show(PermohonanBantuan $permohonan_bantuan)

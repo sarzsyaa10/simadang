@@ -14,8 +14,8 @@
 
 <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-5">
     <div>
-        <h1 class="text-3xl font-bold text-blue-900">Distribusi</h1>
-        <p class="text-gray-500 mt-1">Informasi pendistribusian bantuan barang logistik dan peralatan kebencanaan.</p>
+        <h1 class="text-2xl md:text-3xl font-bold text-[#0f1f3d] mb-1">Distribusi</h1>
+        <p class="text-sm text-gray-500 mt-1">Informasi pendistribusian bantuan barang logistik dan peralatan kebencanaan.</p>
     </div>
 
     <div class="flex items-center gap-3 shrink-0">
@@ -33,7 +33,8 @@
 </div>
 
 <div class="bg-white rounded-xl shadow p-5 mb-4">
-    <form method="GET" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <form method="GET" id="distribusi-search-form"
+      class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <input type="hidden" name="sort" value="{{ $sort }}">
         <input type="hidden" name="direction" value="{{ $direction }}">
 
@@ -51,14 +52,14 @@
 
         <div class="relative w-full sm:w-80">
             <iconify-icon icon="mdi:magnify" width="18" height="18" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></iconify-icon>
-            <input type="text" name="search" value="{{ $search }}" placeholder="Search"
-                   class="w-full border border-gray-300 rounded-lg pl-10 pr-3 py-2.5 text-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-900"
-                   onchange="this.form.submit()">
+            <input type="text" id="distribusi-search" name="search" value="{{ $search }}" placeholder="Search"
+                   class="w-full border border-gray-300 rounded-lg pl-10 pr-3 py-2.5 text-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-900">
         </div>
     </form>
 </div>
 
-<div class="bg-white rounded-xl shadow overflow-hidden">
+<div id="distribusi-table-container" 
+    class="bg-white rounded-xl shadow overflow-hidden">
     <table class="w-full text-sm">
         <thead class="bg-[#0f1f3d] text-white text-left text-xs font-semibold uppercase tracking-wide">
             <tr>
@@ -137,4 +138,72 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('distribusi-search-form');
+    const searchInput = document.getElementById('distribusi-search');
+    const tableContainer = document.getElementById('distribusi-table-container');
+
+    if (!form || !searchInput || !tableContainer) return;
+
+    let debounceTimer;
+    let controller;
+
+    async function cariDistribusi() {
+        if (controller) {
+            controller.abort();
+        }
+
+        controller = new AbortController();
+
+        const params = new URLSearchParams(new FormData(form));
+        params.set('page', 1);
+
+        const url = new URL(window.location.href);
+        url.search = params.toString();
+
+        try {
+            const response = await fetch(url, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                signal: controller.signal
+            });
+
+            if (!response.ok) {
+                throw new Error('Gagal mengambil data distribusi.');
+            }
+
+            const html = await response.text();
+            const parser = new DOMParser();
+            const documentBaru = parser.parseFromString(html, 'text/html');
+
+            const tabelBaru = documentBaru.getElementById('distribusi-table-container');
+
+            if (tabelBaru) {
+                tableContainer.innerHTML = tabelBaru.innerHTML;
+                window.history.replaceState({}, '', url);
+            }
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                console.error(error);
+            }
+        }
+    }
+
+    searchInput.addEventListener('input', function () {
+        clearTimeout(debounceTimer);
+
+        debounceTimer = setTimeout(cariDistribusi, 400);
+    });
+
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        clearTimeout(debounceTimer);
+        cariDistribusi();
+    });
+});
+</script>
+
 @endsection

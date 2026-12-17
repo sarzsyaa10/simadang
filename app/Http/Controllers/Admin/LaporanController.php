@@ -70,7 +70,49 @@ class LaporanController extends Controller
 
         $sampaiSekarang = now()->endOfDay();
 
-        $barangList = Barang::where('kategori', $kategori)
+        $pernahDidistribusikan = function ($s) {
+            $s->select(DB::raw(1))
+                ->from('distribusi_detail')
+                ->whereColumn('distribusi_detail.barang_id', 'barang.id');
+        };
+
+        // Pengeluaran "asli", bukan catatan otomatis penghapusan stok.
+        $pernahKeluar = function ($s) {
+            $s->select(DB::raw(1))
+                ->from('mutasi_barang')
+                ->whereColumn('mutasi_barang.barang_id', 'barang.id')
+                ->where('mutasi_barang.area', 'keluar')
+                ->where(function ($k) {
+                    $k->whereNull('mutasi_barang.keterangan')
+                        ->orWhere(
+                            'mutasi_barang.keterangan',
+                            '!=',
+                            'Penghapusan data stok'
+                        );
+                });
+        };
+
+        $barangList = Barang::withTrashed()
+            ->where('kategori', $kategori)
+            ->where(function ($q) use ($pernahDidistribusikan, $pernahKeluar) {
+                // Barang aktif: tampil bila pernah punya stok/mutasi/distribusi.
+                $q->where(function ($aktif) use ($pernahDidistribusikan) {
+                    $aktif->whereNull('barang.deleted_at')
+                        ->where(function ($a) use ($pernahDidistribusikan) {
+                            $a->whereHas('stokBarang')
+                                ->orWhereHas('mutasiBarang')
+                                ->orWhereExists($pernahDidistribusikan);
+                        });
+                })
+                // Barang yang sudah dihapus: tampil hanya bila pernah dipakai.
+                ->orWhere(function ($dihapus) use ($pernahDidistribusikan, $pernahKeluar) {
+                    $dihapus->whereNotNull('barang.deleted_at')
+                        ->where(function ($p) use ($pernahDidistribusikan, $pernahKeluar) {
+                            $p->whereExists($pernahDidistribusikan)
+                                ->orWhereExists($pernahKeluar);
+                        });
+                });
+            })
             ->orderBy('id')
             ->get();
 
@@ -146,6 +188,35 @@ class LaporanController extends Controller
         Carbon $akhirBulan,
         Carbon $sampaiSekarang
     ): array {
+
+    /*
+         * DAFTAR BARANG PER SUMBER
+         * Hanya barang yang punya stok, mutasi, atau distribusi
+         * pada sumber ini yang menjadi kolom laporan. Barang yang
+         * hanya ada di sumber lain tidak ikut tampil.
+         */
+        $idAktif = collect()
+            ->merge(
+                StokBarang::whereIn('barang_id', $barangIds)
+                    ->where('sumber', $sumber)
+                    ->pluck('barang_id')
+            )
+            ->merge(
+                MutasiBarang::whereIn('barang_id', $barangIds)
+                    ->where('sumber', $sumber)
+                    ->pluck('barang_id')
+            )
+            ->merge(
+                DistribusiDetail::whereIn('barang_id', $barangIds)
+                    ->where('sumber', $sumber)
+                    ->pluck('barang_id')
+            )
+            ->unique();
+
+        $barangList = $barangList->whereIn('id', $idAktif)->values();
+        $barangIds  = $barangList->pluck('id');
+
+
         /*
          * STOK SAAT INI
          * Hanya mengambil stok dengan sumber yang sedang diproses.
@@ -446,6 +517,26 @@ class LaporanController extends Controller
                 ($jumlah[$barangId] ?? 0)
                 - ($totalPengeluaran[$barangId] ?? 0);
         }
+
+        /*
+         * Sembunyikan barang yang kosong dan tidak ada aktivitas
+         * pada bulan laporan (saldo awal, penambahan, pengeluaran,
+         * dan saldo akhir semuanya 0).
+         */
+        $barangList = $barangList->filter(function ($b) use (
+            $saldoAwal,
+            $penambahan,
+            $totalPengeluaran,
+            $saldoAkhir
+        ) {
+            $id = $b->id;
+
+            return (int) ($saldoAwal[$id] ?? 0) !== 0
+                || (int) ($penambahan[$id] ?? 0) !== 0
+                || (int) ($totalPengeluaran[$id] ?? 0) !== 0
+                || (int) ($saldoAkhir[$id] ?? 0) !== 0;
+        })->values();
+
 
         return [
             'sumber'              => $sumber,

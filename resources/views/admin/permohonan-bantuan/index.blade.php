@@ -32,7 +32,7 @@
         <span>entries</span>
     </form>
 
-    <form method="GET" class="relative w-full sm:w-80">
+    <form method="GET" id="permohonan-search-form" class="relative w-full sm:w-80">
         @if(request('per_page'))
             <input type="hidden" name="per_page" value="{{ request('per_page') }}">
         @endif
@@ -41,13 +41,13 @@
             <circle cx="11" cy="11" r="8" />
             <path d="m21 21-4.3-4.3" />
         </svg>
-        <input type="text" name="search" value="{{ $search }}" placeholder="Search"
+        <input type="text" id="permohonan-search" name="search" value="{{ $search }}" placeholder="Search"
                class="w-full border border-gray-200 rounded-lg pl-10 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f1f3d]/20">
     </form>
 </div>
 
 {{-- Table card --}}
-<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+<div id="permohonan-table-container" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
     <div class="overflow-x-auto">
         <table class="w-full text-sm">
             <thead class="bg-[#0f1f3d] text-white">
@@ -82,7 +82,7 @@
                     @endforeach
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100">
+            <tbody id="permohonan-table-body" class="divide-y divide-gray-100">
                 @forelse($permohonan as $item)
                     <tr class="hover:bg-gray-50">
                         <td class="px-6 py-4 whitespace-nowrap text-gray-700">
@@ -180,4 +180,63 @@
         <div></div>
     </div>
 </div>
+<script>
+    const searchInput = document.getElementById('permohonan-search');
+    const searchForm = document.getElementById('permohonan-search-form');
+    const tableContainer = document.getElementById('permohonan-table-container');
+
+    let timeout;
+    let controller;
+
+    searchInput.addEventListener('input', function () {
+        clearTimeout(timeout);
+
+        timeout = setTimeout(async () => {
+            if (controller) {
+                controller.abort();
+            }
+
+            controller = new AbortController();
+
+            const params = new URLSearchParams(new FormData(searchForm));
+            params.delete('page');
+
+            try {
+                const response = await fetch(
+                    window.location.pathname + '?' + params.toString(),
+                    {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        signal: controller.signal
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error('Gagal mengambil data permohonan.');
+                }
+
+                const html = await response.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+
+                const newContainer = doc.querySelector('#permohonan-table-container');
+
+                if (newContainer) {
+                    tableContainer.innerHTML = newContainer.innerHTML;
+                }
+
+                window.history.replaceState(
+                    {},
+                    '',
+                    window.location.pathname + '?' + params.toString()
+                );
+
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    console.error('Search error:', error);
+                }
+            }
+        }, 400);
+    });
+</script>
 @endsection

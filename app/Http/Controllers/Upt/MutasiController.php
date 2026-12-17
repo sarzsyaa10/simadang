@@ -48,13 +48,13 @@ class MutasiController extends Controller
 
         if ($search) {
             $query->whereHas('barang', function ($q) use ($search) {
-                $q->where('nama_barang', 'like', "%{$search}%");
+                $q->withTrashed()->where('nama_barang', 'like', "%{$search}%");
             });
         }
 
         if ($sort === 'nama_barang') {
             $query->orderBy(
-                Barang::select('nama_barang')
+                Barang::withTrashed()->select('nama_barang')
                     ->whereColumn('barang.id', 'mutasi_barang.barang_id')
                     ->limit(1),
                 $direction
@@ -163,9 +163,96 @@ class MutasiController extends Controller
         ]);
     }
 
+    /**
+     * Simpan mutasi keluar untuk banyak barang sekaligus.
+     * Setiap barang disimpan sebagai satu baris mutasi.
+     */
+    private function storeKeluar(Request $request, int $gudangId)
+    {
+        $validated = $request->validate([
+            'tanggal' => 'required|date',
+            'jam' => 'required',
+            'keterangan' => 'nullable|string|max:255',
+            'tujuan' => 'required|string|max:150',
+            'kecamatan' => 'required|string|max:100',
+            'perihal' => 'required|string|max:255',
+
+            'barang' => 'required|array|min:1',
+            'barang.*.barang_id' => 'required|exists:barang,id',
+            'barang.*.sumber' => 'required|in:BNPB,APBD',
+            'barang.*.jumlah' => 'required|integer|min:1',
+        ], [
+            'barang.required' => 'Tambahkan minimal satu barang.',
+            'barang.*.barang_id.required' => 'Pilih barang pada setiap baris.',
+            'barang.*.sumber.required' => 'Pilih sumber pada setiap baris.',
+            'barang.*.jumlah.required' => 'Isi jumlah pada setiap baris.',
+        ]);
+
+        $disesuaikan = false;
+        $total = 0;
+
+        DB::transaction(function () use (
+            $validated, $gudangId, &$disesuaikan, &$total
+        ) {
+            foreach ($validated['barang'] as $index => $item) {
+                $stok = $this->ambilStok(
+                    $item['barang_id'],
+                    $gudangId,
+                    $item['sumber']
+                );
+
+                if ($stok->jumlah <= 0) {
+                    throw ValidationException::withMessages([
+                        "barang.{$index}.jumlah" => 'Baris '
+                            . ((int) $index + 1)
+                            . ': stok dari sumber yang dipilih sudah habis.',
+                    ]);
+                }
+
+                $jumlah = $item['jumlah'];
+
+                if ($jumlah > $stok->jumlah) {
+                    $jumlah = $stok->jumlah;
+                    $disesuaikan = true;
+                }
+
+                $stok->decrement('jumlah', $jumlah);
+
+                MutasiBarang::create([
+                    'barang_id' => $item['barang_id'],
+                    'gudang_id' => $gudangId,
+                    'user_id' => auth()->id(),
+                    'tanggal' => $validated['tanggal'],
+                    'jam' => $validated['jam'],
+                    'area' => 'keluar',
+                    'jumlah' => $jumlah,
+                    'sumber' => $item['sumber'],
+                    'keterangan' => $validated['keterangan'] ?? null,
+                    'tujuan' => $validated['tujuan'],
+                    'kecamatan' => $validated['kecamatan'],
+                    'perihal' => $validated['perihal'],
+                ]);
+
+                $total++;
+            }
+        });
+
+        $redirect = redirect()->route('upt.mutasi.index');
+
+        return $disesuaikan
+            ? $redirect->with('warning', 'Ada jumlah yang melebihi stok sumber yang tersedia. Jumlah tersebut otomatis disesuaikan dengan stok maksimal.')
+            : $redirect->with('success', "{$total} barang keluar berhasil disimpan.");
+    }
+
     public function store(Request $request)
     {
         $gudangId = $this->gudangId();
+
+        // Mutasi keluar dikirim sebagai banyak barang sekaligus.
+        if ($request->input('arah') === 'keluar') {
+            return $this->storeKeluar($request, $gudangId);
+        }
+
         $validated = $this->validasiMutasi($request);
 
         $disesuaikan = false;
@@ -241,6 +328,10 @@ class MutasiController extends Controller
     public function edit(MutasiBarang $mutasi)
     {
         $mutasi = $this->mutasiMilikSendiri($mutasi);
+
+        if ($mutasi->barang?->trashed()) {
+            return back()->with('error', 'Barang ini sudah dihapus, riwayat mutasinya tidak dapat diubah.');
+        }
         $gudangId = $this->gudangId();
 
         $barangList = Barang::with(['stokBarang' => function ($q) use ($gudangId) {
@@ -273,6 +364,10 @@ class MutasiController extends Controller
     public function update(Request $request, MutasiBarang $mutasi)
     {
         $mutasi = $this->mutasiMilikSendiri($mutasi);
+
+        if ($mutasi->barang?->trashed()) {
+            return back()->with('error', 'Barang ini sudah dihapus, riwayat mutasinya tidak dapat diubah.');
+        }
 
         if (!in_array($mutasi->area, ['masuk', 'keluar'])) {
             return back()->with(
@@ -372,6 +467,10 @@ class MutasiController extends Controller
     public function destroy(MutasiBarang $mutasi)
     {
         $mutasi = $this->mutasiMilikSendiri($mutasi);
+
+        if ($mutasi->barang?->trashed()) {
+            return back()->with('error', 'Barang ini sudah dihapus, riwayat mutasinya tidak dapat diubah.');
+        }
 
         if (!in_array($mutasi->area, ['masuk', 'keluar'])) {
             return back()->with(

@@ -36,7 +36,7 @@ class MutasiController extends Controller
 
         $query = MutasiBarang::with(['barang', 'gudang'])
             ->whereHas('barang', function ($q) use ($kategori) {
-                $q->where('kategori', $kategori);
+                $q->withTrashed()->where('kategori', $kategori);
             });
 
         if ($gudangId) {
@@ -45,13 +45,13 @@ class MutasiController extends Controller
 
         if ($search) {
             $query->whereHas('barang', function ($q) use ($search) {
-                $q->where('nama_barang', 'like', "%{$search}%");
+                $q->withTrashed()->where('nama_barang', 'like', "%{$search}%");
             });
         }
 
         if ($sort === 'nama_barang') {
             $query->orderBy(
-                Barang::select('nama_barang')
+                Barang::withTrashed()->select('nama_barang')
                     ->whereColumn('barang.id', 'mutasi_barang.barang_id')
                     ->limit(1),
                 $direction
@@ -199,6 +199,10 @@ class MutasiController extends Controller
 
     public function edit(MutasiBarang $mutasi)
     {
+        if ($mutasi->barang?->trashed()) {
+            return back()->with('error', 'Barang ini sudah dihapus, riwayat mutasinya tidak dapat diubah.');
+        }
+
         $mutasi->load('barang', 'gudang');
 
         $barangList = Barang::where('kategori', $mutasi->barang->kategori)
@@ -248,6 +252,10 @@ class MutasiController extends Controller
 
     public function update(Request $request, MutasiBarang $mutasi)
     {
+        if ($mutasi->barang?->trashed()) {
+            return back()->with('error', 'Barang ini sudah dihapus, riwayat mutasinya tidak dapat diubah.');
+        }
+
         $validated = $request->validate([
             'barang_id'  => 'required|exists:barang,id',
             'gudang_id'  => 'required|exists:gudang,id',
@@ -345,6 +353,10 @@ class MutasiController extends Controller
 
     public function destroy(MutasiBarang $mutasi)
     {
+        if ($mutasi->barang?->trashed()) {
+            return back()->with('error', 'Barang ini sudah dihapus, riwayat mutasinya tidak dapat diubah.');
+        }
+
         $kategori = $mutasi->barang->kategori;
 
         DB::transaction(function () use ($mutasi) {

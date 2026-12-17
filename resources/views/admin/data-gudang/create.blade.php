@@ -3,34 +3,48 @@
 @php($pageTitle = 'Data Gudang')
 
 @section('content')
-<a href="{{ route('admin.data-gudang.index') }}" class="inline-flex items-center gap-1.5 text-blue-900 font-bold mb-4">
-    <iconify-icon icon="mdi:arrow-left" width="18" height="18"></iconify-icon>
-    Data Gudang
-</a>
+<div class="flex items-center gap-2 mb-5">
+    <a href="{{ route('admin.data-gudang.index') }}"
+       class="text-[#0f1f3d] hover:text-blue-700 transition translate-y-1">
+        <iconify-icon icon="mdi:arrow-left" width="28" height="28"></iconify-icon>
+    </a>
 
-<div class="bg-white rounded shadow overflow-hidden">
-    <div class="bg-[#0f1f3d] text-white text-sm font-semibold px-5 py-3">Tambah Gudang</div>
+    <h1 class="text-2xl md:text-3xl font-bold text-[#0f1f3d]">
+        Tambah Data Gudang
+    </h1>
+</div>
 
-    <form method="POST" action="{{ route('admin.data-gudang.store') }}" class="p-6">
+<div class="bg-white rounded-lg shadow p-6 overflow-hidden">
+    <div class="bg-[#0f1f3d] text-white px-6 py-3.5 -mx-6 -mt-6 mb-5 rounded-t-lg">
+        <h2 class="font-semibold">Tambah Gudang</h2>
+    </div>
+
+    <form method="POST" action="{{ route('admin.data-gudang.store') }}" class="space-y-4">
         @csrf
 
         <div class="mb-4">
-            <label class="block text-sm font-medium mb-1">Nama Gudang</label>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Gudang</label>
             <input type="text" name="nama_gudang" value="{{ old('nama_gudang') }}"
-                   class="w-full border rounded px-3 py-2 text-sm @error('nama_gudang') border-red-400 @enderror" required>
-            @error('nama_gudang') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                class="w-full border border-gray-300 rounded px-3 py-2 text-sm @error('nama_gudang') border-red-400 @enderror" required>
+            @error('nama_gudang')
+                <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+            @enderror
         </div>
 
         <div class="mb-4">
-            <label class="block text-sm font-medium mb-1">Lokasi</label>
-            <input type="text" name="lokasi" value="{{ old('lokasi') }}" placeholder="Contoh: Jl. Merdeka No. 10, Cilacap"
-                   class="w-full border rounded px-3 py-2 text-sm @error('lokasi') border-red-400 @enderror">
-            @error('lokasi') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Lokasi</label>
+            <input type="text" name="lokasi" value="{{ old('lokasi') }}"
+                placeholder="Contoh: Jl. Merdeka No. 10, Cilacap"
+                class="w-full border border-gray-300 rounded px-3 py-2 text-sm @error('lokasi') border-red-400 @enderror">
+            @error('lokasi')
+                <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+            @enderror
         </div>
 
         <div class="mb-6">
-            <label class="block text-sm font-medium mb-1">Operator Gudang</label>
-            <select name="operator_gudang_id" class="w-full border rounded px-3 py-2 text-sm">
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Operator Gudang</label>
+            <select name="operator_gudang_id"
+                class="w-full border border-gray-300 rounded px-3 py-2 text-sm">
                 <option value="">-- Belum ada operator --</option>
                 @foreach($operatorList as $op)
                     <option value="{{ $op->id }}" {{ old('operator_gudang_id') == $op->id ? 'selected' : '' }}>
@@ -38,13 +52,21 @@
                     </option>
                 @endforeach
             </select>
-            <p class="text-xs text-gray-400 mt-1">Hanya user ber-role UPT yang belum ditugaskan ke gudang lain yang muncul di sini.</p>
+            <p class="text-xs text-gray-400 mt-1">
+                Hanya user ber-role UPT yang belum ditugaskan ke gudang lain yang muncul di sini.
+            </p>
         </div>
 
-        <div class="flex gap-3">
+        <div class="flex justify-end gap-3 pt-2">
             <a href="{{ route('admin.data-gudang.index') }}"
-               class="flex-1 text-center bg-red-500 hover:bg-red-600 text-white py-2 rounded text-sm">Batal</a>
-            <button type="submit" class="flex-1 bg-[#0f1f3d] hover:bg-[#16305e] text-white py-2 rounded text-sm">Simpan</button>
+                class="px-5 py-2.5 rounded bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition">
+                Batal
+            </a>
+
+            <button type="submit"
+                class="px-5 py-2.5 rounded bg-[#0f1f3d] hover:bg-[#16305c] text-white text-sm font-semibold transition">
+                Simpan
+            </button>
         </div>
     </form>
 </div>

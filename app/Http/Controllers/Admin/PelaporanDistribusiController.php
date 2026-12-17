@@ -12,16 +12,10 @@ class PelaporanDistribusiController extends Controller
     {
         $search = $request->get('search');
 
-        $query = PelaporanDistribusi::with(['suratDistribusi.distribusiDetail.barang', 'user']);
+        $query = PelaporanDistribusi::with('suratDistribusi');
 
         if ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('nama_upt', 'like', "%{$search}%")
-                  ->orWhereHas('suratDistribusi', function ($sq) use ($search) {
-                      $sq->where('nomor_surat', 'like', "%{$search}%")
-                         ->orWhere('tujuan', 'like', "%{$search}%");
-                  });
-            });
+            $query->where('nama_upt', 'like', "%{$search}%");
         }
 
         $perPage = (int) $request->get('per_page', 10);

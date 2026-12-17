@@ -5,7 +5,7 @@
 
 @section('content')
 
-    <h1 class="text-2xl md:text-3xl font-extrabold text-[#0f1f3d]">
+    <h1 class="text-2xl md:text-3xl font-bold text-[#0f1f3d] mb-1">
         {{ $pageTitle }}
     </h1>
 
@@ -107,7 +107,7 @@
                     <select x-model="kategori"
                         class="w-full appearance-none border border-gray-300 rounded-md px-3 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-900">
 
-                        <option value="logistik_non_permakanan">Logistik</option>
+                        <option value="logistik_non_permakanan">Logistik Non Permakanan</option>
                         <option value="peralatan">Peralatan</option>
 
                     </select>

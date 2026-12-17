@@ -52,8 +52,8 @@ class PelaporanDistribusiController extends Controller
             'tanggal_lapor' => 'required|date',
             'scan_surat' => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120',
             'bukti_foto' => 'required|file|mimes:jpg,jpeg,png|max:5120',
-            'koordinat' => 'nullable|string|max:100',
-            'keterangan' => 'nullable|string',
+            'koordinat' => 'required|string|max:100',
+            'keterangan' => 'required|string',
         ]);
 
         $scanFile = $request->file('scan_surat');
@@ -109,8 +109,8 @@ class PelaporanDistribusiController extends Controller
             'tanggal_lapor' => 'required|date',
             'scan_surat' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
             'bukti_foto' => 'nullable|file|mimes:jpg,jpeg,png|max:5120',
-            'koordinat' => 'nullable|string|max:100',
-            'keterangan' => 'nullable|string',
+            'koordinat' => 'required|string|max:100',
+            'keterangan' => 'required|string',
         ]);
 
         $data = [

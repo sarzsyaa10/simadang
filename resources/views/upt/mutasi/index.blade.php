@@ -7,8 +7,7 @@
 @section('content')
 
     <div class="flex items-center gap-2 mb-5">
-        <a href="{{ route('upt.stok.index', ['kategori' => 'peralatan']) }}"
-        class="text-[#0f1f3d] hover:text-blue-700 transition translate-y-1">
+        <a href="{{ route('upt.stok.index', ['kategori' => request('kategori', 'logistik_non_permakanan')]) }}" class="text-[#0f1f3d] hover:text-blue-700 transition translate-y-1">
             <iconify-icon icon="mdi:arrow-left" width="28" height="28"></iconify-icon>
         </a>
 
@@ -143,18 +142,20 @@
                         <tr class="hover:bg-gray-50">
                             <td class="px-4 py-2.5 text-gray-700">{{ \Illuminate\Support\Carbon::parse($item->tanggal)->format('d/m/Y') }}</td>
                             <td class="px-4 py-2.5 text-gray-700">{{ \Illuminate\Support\Carbon::parse($item->jam)->format('H:i') }}</td>
-                            <td class="px-4 py-2.5 font-medium text-gray-800">{{ $item->barang->nama_barang ?? '-' }}</td>
+                            <td class="px-4 py-2.5 font-medium text-gray-800">{{ $item->barang->nama_barang ?? '-' }} @if ($item->barang?->trashed())<span class="ml-1 inline-block px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-200 text-gray-600">Dihapus</span>@endif</td>
                             <td class="px-4 py-2.5">
                                 @if ($item->area === 'masuk')
                                     <span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">Masuk</span>
-                                @else
+                                @elseif ($item->area === 'keluar')
                                     <span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">Keluar</span>
+                                @else
+                                    <span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">Penyesuaian</span>
                                 @endif
                             </td>
                             <td class="px-4 py-2.5 text-gray-700">{{ $item->jumlah }}</td>
                             <td class="px-4 py-2.5 text-gray-500">{{ $item->keterangan ?? '-' }}</td>
                             <td class="px-4 py-2.5">
-                                <div class="flex justify-end gap-2">
+                                <div class="flex justify-end gap-2 @if ($item->barang?->trashed()) hidden @endif">
                                     <a href="{{ route('upt.mutasi.edit', $item) }}" title="Edit"
                                        class="inline-flex items-center justify-center w-9 h-9 rounded bg-blue-50 text-blue-600 hover:bg-blue-100 transition">
                                         <x-icon name="pencil" class="w-4 h-4" />
