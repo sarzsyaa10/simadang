@@ -24,6 +24,11 @@ class MutasiController extends Controller
     public function index(Request $request)
     {
         $gudangId = $this->gudangId();
+        $kategori = $request->get('kategori', 'logistik_non_permakanan');
+
+        if (!in_array($kategori, ['logistik_non_permakanan', 'peralatan'])) {
+            $kategori = 'logistik_non_permakanan';
+        }
         $search = $request->get('q');
         $perPage = (int) $request->get('per_page', 10);
         $perPage = in_array($perPage, [10, 25, 50, 100]) ? $perPage : 10;
@@ -71,7 +76,7 @@ class MutasiController extends Controller
         $gudang = auth()->user()->gudang;
 
         return view('upt.mutasi.index', compact(
-            'mutasi', 'gudang', 'search', 'sort', 'direction'
+            'mutasi', 'gudang', 'search', 'sort', 'direction', 'kategori'
         ));
     }
 

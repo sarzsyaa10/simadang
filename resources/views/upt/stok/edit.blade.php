@@ -238,12 +238,12 @@
 
                 <div class="flex justify-end gap-3 pt-2">
                     <a href="{{ route('upt.stok.index', ['kategori' => $barang->kategori]) }}"
-                       class="px-5 py-2.5 rounded bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition">
+                       class="flex-1 text-center bg-red-500 hover:bg-red-600 text-white py-2 rounded text-sm">
                         Batal
                     </a>
 
                     <button type="submit"
-                            class="px-5 py-2.5 rounded bg-[#0f1f3d] hover:bg-[#16305c] text-white text-sm font-semibold transition">
+                            class="flex-1 bg-[#0f1f3d] hover:bg-[#16305e] text-white py-2 rounded text-sm">
                         Simpan
                     </button>
                 </div>

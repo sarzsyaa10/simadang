@@ -1,6 +1,6 @@
 @extends('layouts.upt')
 
-@php($pageTitle = 'Mutasi Barang')
+@php($pageTitle = 'Mutasi ' . ($kategori === 'peralatan' ? 'Peralatan' : 'Logistik Non Permakanan'))
 
 @section('title', $pageTitle)
 

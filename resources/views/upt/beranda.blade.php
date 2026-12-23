@@ -27,7 +27,7 @@
             <p class="text-sm font-semibold text-gray-700 mb-2">Stok Gudang</p>
             <p class="text-2xl font-bold text-gray-900">
                 {{ number_format($stokGudang, 0, ',', '.') }}
-                <span class="text-sm font-normal text-gray-500">Item</span>
+                <span class="text-sm font-normal text-gray-500">Stok</span>
             </p>
         </div>
 

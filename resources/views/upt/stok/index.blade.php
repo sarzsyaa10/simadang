@@ -40,8 +40,8 @@
             </a>
 
             @if (Route::has('upt.mutasi.index'))
-                <a href="{{ route('upt.mutasi.index') }}"
-                   class="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-4 py-2.5 rounded transition">
+                <a href="{{ route('upt.mutasi.index', ['kategori' => $kategori]) }}"
+                class="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-4 py-2.5 rounded transition">
                     <x-icon name="list" class="w-4 h-4" />
                     Mutasi Barang
                 </a>

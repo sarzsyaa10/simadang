@@ -12,7 +12,7 @@
             Pantau persediaan material tanggap darurat dan percepat verifikasi permohonan logistik bencana wilayah Kabupaten Cilacap.
         </p>
     </div>
-    <a href="{{ route('admin.stok.create') }}"
+    <a href="{{ route('admin.mutasi.create.masuk') }}"
        class="inline-flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold px-5 py-3 rounded-lg whitespace-nowrap">
         <iconify-icon icon="mdi:plus" width="18" height="18"></iconify-icon>
         Input Stok

@@ -424,6 +424,9 @@
                                     if (itemErrors[index]) {
                                         itemErrors[index].gudang_id = '';
                                         itemErrors[index].barang_id = '';
+                                        itemErrors[index].jumlah = item.jumlah && item.barang_id
+                                            ? validasiJumlah(item)
+                                            : '';
                                     }
                                 "
                                 :class="itemErrors[index]?.gudang_id ? 'border-red-500' : 'border-gray-300'"
@@ -452,6 +455,9 @@
                                     if (itemErrors[index]) {
                                         itemErrors[index].sumber = '';
                                         itemErrors[index].barang_id = '';
+                                        itemErrors[index].jumlah = item.jumlah && item.barang_id
+                                            ? validasiJumlah(item)
+                                            : '';
                                     }
                                 "
                                 :class="itemErrors[index]?.sumber ? 'border-red-500' : 'border-gray-300'"
@@ -484,6 +490,14 @@
                             <div>
                                 <select :name="`items[${index}][barang_id]`"
                                         x-model="item.barang_id"
+                                        @change="
+                                            if (itemErrors[index]) {
+                                                itemErrors[index].barang_id = '';
+                                                itemErrors[index].jumlah = item.jumlah
+                                                    ? validasiJumlah(item)
+                                                    : '';
+                                            }
+                                        "
                                         class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm">
 
                                     <option value="">Pilih Barang</option>
@@ -566,15 +580,15 @@
         </div>
 
         {{-- TOMBOL --}}
-        <div class="grid grid-cols-2 gap-3 p-4 border-t border-gray-100">
+        <div class="grid grid-cols-2 gap-3 p-4">
 
             <a href="{{ route('admin.distribusi') }}"
-               class="text-center bg-red-500 hover:bg-red-600 text-white font-semibold uppercase text-sm py-3.5 tracking-wide rounded-lg">
+               class="flex-1 text-center bg-red-500 hover:bg-red-600 text-white py-2 rounded text-sm">
                 Batal
             </a>
 
             <button type="submit"
-                    class="bg-[#0f1f3d] hover:bg-[#16295a] text-white font-semibold uppercase text-sm py-3.5 tracking-wide rounded-lg">
+                    class="flex-1 bg-[#0f1f3d] hover:bg-[#16305e] text-white py-2 rounded text-sm">
                 Submit
             </button>
 

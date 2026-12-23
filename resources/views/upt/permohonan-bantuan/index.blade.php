@@ -3,7 +3,7 @@
 @section('content')
 
 <div class="flex justify-between items-center mb-4">
-    <h1 class="text-xl font-bold text-blue-900">{{ $pageTitle }}</h1>
+    <h1 class="text-2xl md:text-3xl font-bold text-[#0f1f3d] mb-5">{{ $pageTitle }}</h1>
     <div class="flex gap-2">
         <button onclick="location.reload()" 
            class="inline-flex items-center gap-2 bg-white hover:bg-gray-200 text-gray-700 text-sm font-medium px-4 py-2.5 rounded-lg border border-gray-300">
